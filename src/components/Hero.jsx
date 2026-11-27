@@ -63,7 +63,7 @@ export const Hero = ({ onOpenBooking }) => {
           </span>
           <span className="text-gray-700">•</span>
           <span className="flex items-center gap-1.5 text-[#ccff00] whitespace-nowrap">
-            <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" /> PARKING Available
+            <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" /> FREE PARKING Available
           </span>
         </div>
       </div>

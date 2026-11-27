@@ -400,7 +400,7 @@ export const BookingModal = ({
             newRedeemableDiamonds = Math.max(0, userRedeemableDiamonds - bookingPrice);
             newGamerPoints = userGamerPoints + Math.floor(bookingPrice / 10);
           } else {
-            const upiEarned = Math.floor(bookingPrice * 0.1);
+            const upiEarned = Math.floor(bookingPrice * 0.05);
             newGamerPoints = userGamerPoints + Math.floor(bookingPrice / 10);
             newRedeemableDiamonds = userRedeemableDiamonds + upiEarned;
           }

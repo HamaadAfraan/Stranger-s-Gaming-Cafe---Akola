@@ -219,7 +219,7 @@ const BookingPayment = ({
                 : 'bg-[#181922] text-[#ccff00] border-white/15 hover:bg-white/10'
                 }`}
             >
-              <span>💎</span> Diamonds ({userRedeemableDiamonds})
+              <span>💰</span> Wallet - ₹{userRedeemableDiamonds}
             </button>
           </div>
         </div>
@@ -228,18 +228,18 @@ const BookingPayment = ({
           <div className="mt-3 bg-[#181922] p-3 rounded-xl border border-[#ccff00]/30 text-center space-y-2 shadow-md">
             <div className="text-lg">💎</div>
             <h4 className="font-orbitron font-bold text-[#ccff00] text-xs">
-              Redeemable Diamonds Payment
+              Stranger's Wallet Money
             </h4>
             <p className="text-xs text-zinc-300 font-mono">
-              You are paying <span className="text-[#ccff00] font-bold">₹{finalPayAmount}</span> using your redeemable diamonds balance.
+              You are paying <span className="text-[#ccff00] font-bold">₹{finalPayAmount}</span> using your wallet balance.
             </p>
             <div className="py-1.5 px-3 bg-[#0a0a0c] rounded-lg border border-white/10 flex justify-between items-center text-xs font-mono">
               <span className="text-zinc-400">Your Balance:</span>
-              <span className="text-[#ccff00] font-bold">{userRedeemableDiamonds} Diamonds</span>
+              <span className="text-[#ccff00] font-bold">₹{userRedeemableDiamonds}</span>
             </div>
             {!hasEnoughDiamonds && (
               <p className="text-[11px] text-red-400 font-mono font-bold">
-                ❌ Insufficient diamonds! Please choose Online Payment.
+                ❌ Insufficient Money! Please choose Online Payment.
               </p>
             )}
           </div>
@@ -274,7 +274,7 @@ const BookingPayment = ({
             {isSubmitting
               ? 'PROCESSING...'
               : paymentMethod === 'diamonds'
-                ? 'REDEEM & CONFIRM'
+                ? `CONFIRM TO USE ${finalPayAmount} COINS`
                 : `PAY ₹${finalPayAmount}`}
           </button>
         </div>

@@ -644,7 +644,7 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
             </button>
 
             <button onClick={() => setShowRechargeModal(true)} className="px-2.5 py-2 bg-[#ccff00] hover:bg-[#b8e600] text-black font-black font-orbitron text-[10px] uppercase tracking-wider rounded-xl shadow-[0_0_15px_rgba(204,255,0,0.3)] transition-all cursor-pointer flex items-center gap-1 active:scale-95">
-              <Gem className="w-3 h-3" /> Diamonds
+              <Wallet className="w-3 h-3" /> Wallet
             </button>
           </div>
         </div>
@@ -702,8 +702,8 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
                 </div>
 
                 <div onClick={() => setShowRechargeModal(true)} className="bg-[#0a0a0c] p-2.5 rounded-xl border border-white/5 cursor-pointer hover:border-[#ccff00]/40 transition-all">
-                  <span className="text-[9px] text-[#ccff00] uppercase tracking-wider block font-bold">Diamonds</span>
-                  <span className="text-sm font-black text-[#ccff00] mt-0.5 block truncate">💎 {profileLoading && redeemableDiamonds === 0 ? '-' : redeemableDiamonds}</span>
+                  <span className="text-[9px] text-[#ccff00] uppercase tracking-wider block font-bold">Wallet</span>
+                  <span className="text-sm font-black text-[#ccff00] mt-0.5 block truncate">₹{profileLoading && redeemableDiamonds === 0 ? '-' : redeemableDiamonds}</span>
                 </div>
 
                 <div className="bg-[#0a0a0c] p-2.5 rounded-xl border border-white/5">
@@ -729,8 +729,8 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
                 <div className="flex items-center gap-3.5">
                   <div className="w-8 h-8 rounded-xl bg-[#0a0a0c] border border-white/10 flex items-center justify-center text-cyan-400"><Wallet className="w-4 h-4" /></div>
                   <div>
-                    <span className="text-xs font-black font-orbitron text-white group-hover:text-cyan-400 transition-colors block">Wallet & Diamond Ledger</span>
-                    <span className="text-[10px] text-zinc-400 font-mono">Redeemable Diamonds & Balance History</span>
+                    <span className="text-xs font-black font-orbitron text-white group-hover:text-cyan-400 transition-colors block">Wallet & Points Ledger</span>
+                    <span className="text-[10px] text-zinc-400 font-mono">Points & Balance History</span>
                   </div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-cyan-400 transition-colors" />
@@ -962,7 +962,7 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
               <div className="text-center py-16 bg-[#181922] border border-white/10 rounded-2xl space-y-2">
                 <div className="text-3xl">☕</div>
                 <h4 className="text-sm font-black font-orbitron text-white">No direct cafe payments yet!</h4>
-                <p className="text-xs text-zinc-400 font-mono">Pay via Razorpay at the cafe counter to earn redeemable diamond cashback.</p>
+                <p className="text-xs text-zinc-400 font-mono">Pay via Razorpay at the cafe counter to earn redeemable Coins cashback.</p>
               </div>
             ) : (
               userCafePayments.map((p, idx) => (
@@ -1042,7 +1042,7 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
         {activeTab === 'recharges' && (
           <div className="space-y-4">
             <h2 className="text-base font-black font-orbitron text-white uppercase tracking-wider flex items-center gap-2">
-              <Wallet className="w-5 h-5 text-cyan-400" /> Wallet & Diamond Ledger
+              <Wallet className="w-5 h-5 text-cyan-400" /> Wallet & Coins History 
             </h2>
 
             <div className="grid grid-cols-2 gap-2 bg-[#181922] p-1.5 rounded-2xl border border-white/10 font-orbitron text-xs font-bold text-center">
@@ -1050,13 +1050,13 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
                 onClick={() => setWalletTab('redeemable')}
                 className={`py-2.5 rounded-xl transition-all cursor-pointer ${walletTab === 'redeemable' ? 'bg-cyan-500 text-black shadow-[0_0_15px_rgba(6,182,212,0.3)]' : 'text-zinc-400 hover:text-white'}`}
               >
-                💎 Redeemable Diamonds
+                💰 Wallet Cashback
               </button>
               <button
                 onClick={() => setWalletTab('league')}
                 className={`py-2.5 rounded-xl transition-all cursor-pointer ${walletTab === 'league' ? 'bg-[#ccff00] text-black shadow-[0_0_15px_rgba(204,255,0,0.3)]' : 'text-zinc-400 hover:text-white'}`}
               >
-                🪙 Account Tier & History
+                📈 Account Tier & History
               </button>
             </div>
 
@@ -1065,7 +1065,7 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
                 <div className="flex items-center justify-between flex-wrap gap-2 bg-[#181922] p-3 rounded-2xl border border-white/10">
                   <div className="flex items-center gap-2 font-mono">
                     <span className="text-xs uppercase tracking-wider text-cyan-300 font-bold">Balance:</span>
-                    <span className="text-sm font-black font-orbitron text-cyan-200">💎 {redeemableDiamonds} Diamonds</span>
+                    <span className="text-sm font-black font-orbitron text-cyan-200">₹ {redeemableDiamonds} Rupees</span>
                   </div>
 
                   <div className="flex items-center gap-1.5 font-mono text-xs">
@@ -1088,7 +1088,7 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
 
                 {userRecharges.length === 0 && userBookings.filter(b => b.payment_method === 'diamonds' || Number(b.amount || 0) > 0).length === 0 && userCafePayments.length === 0 ? (
                   <div className="text-center py-12 bg-[#181922] border border-white/10 rounded-2xl">
-                    <p className="text-zinc-400 text-xs uppercase tracking-widest font-mono">No redeemable diamond transactions found.</p>
+                    <p className="text-zinc-400 text-xs uppercase tracking-widest font-mono">No redeemable Coins transactions found.</p>
                   </div>
                 ) : (
                   (() => {
@@ -1124,12 +1124,12 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
                           isAddition: false
                         });
                       } else {
-                        const earnedCb = Math.floor(amount * 0.10);
+                        const earnedCb = Math.floor(amount * 0.05);
                         if (earnedCb > 0) {
                           bookingEvents.push({
                             id: `${b.id}-cb`,
                             type: 'booking_cashback',
-                            title: `✨ Earned 10% Cashback from Booking`,
+                            title: `✨ Earned 5% Cashback from Booking`,
                             subText: `Booking ID: ${b.id} (${b.screen || b.category || 'Station'})`,
                             date: b.bookingDate || b.date || b.created_at || '',
                             createdAt: b.createdAt || b.created_at || b.bookingDate || b.date || '',
@@ -1202,7 +1202,7 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
                   <div className="flex items-center gap-3 font-mono">
                     <div>
                       <span className="text-[10px] uppercase tracking-wider text-cyan-300 font-bold block">Total Points</span>
-                      <span className="text-sm font-black font-orbitron text-[#ccff00]">🪙 {gamerPoints} Pts</span>
+                      <span className="text-sm font-black font-orbitron text-[#ccff00]"> {gamerPoints} Pts</span>
                     </div>
                     <div className="border-l border-white/10 pl-3">
                       <span className="text-[10px] uppercase tracking-wider text-purple-300 font-bold block">Tier</span>
@@ -1538,7 +1538,7 @@ const options = {
 
             <div className="bg-[#181922] p-4 rounded-xl border border-emerald-500/30 text-center space-y-2">
               <p className="text-xs text-zinc-300 font-mono">Pay Your Bill Directly at the Cafe Counter</p>
-              <div className="text-sm font-black font-orbitron text-[#ccff00]">💎 10% Redeemable Diamond Cashback</div>
+              <div className="text-sm font-black font-orbitron text-[#ccff00]">💰 5% Cashback In Wallet</div>
             </div>
 
             <div>
@@ -1584,7 +1584,7 @@ const options = {
                 }
 
                 setCafePayLoading(true);
-                const cashbackDiamonds = Math.floor(base * 0.10);
+                const cashbackDiamonds = Math.floor(base * 0.05);
                 const earnedLeaguePoints = Math.floor(base / 10);
 
 const options = {
