@@ -973,8 +973,8 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
                   </div>
                   <div className="text-right font-mono">
                     <span className={`text-[9px] font-bold px-2 py-0.5 rounded uppercase block mb-1 ${String(p.status || '').toUpperCase() === 'SUCCESS' || String(p.status || '').toUpperCase() === 'APPROVED' ? 'bg-emerald-950 text-emerald-300' :
-                        String(p.status || '').toUpperCase() === 'REJECTED' ? 'bg-red-950 text-red-300' :
-                          'bg-amber-950 text-amber-300 animate-pulse'
+                      String(p.status || '').toUpperCase() === 'REJECTED' ? 'bg-red-950 text-red-300' :
+                        'bg-amber-950 text-amber-300 animate-pulse'
                       }`}>
                       {p.status || 'SUCCESS'}
                     </span>
@@ -1042,7 +1042,7 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
         {activeTab === 'recharges' && (
           <div className="space-y-4">
             <h2 className="text-base font-black font-orbitron text-white uppercase tracking-wider flex items-center gap-2">
-              <Wallet className="w-5 h-5 text-cyan-400" /> Wallet & Coins History 
+              <Wallet className="w-5 h-5 text-cyan-400" /> Wallet & Coins History
             </h2>
 
             <div className="grid grid-cols-2 gap-2 bg-[#181922] p-1.5 rounded-2xl border border-white/10 font-orbitron text-xs font-bold text-center">
@@ -1387,18 +1387,18 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
           <div className="bg-[#12131a] border border-[#ccff00]/40 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl relative text-white my-auto max-h-[90vh] overflow-y-auto font-sans" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-center border-b border-white/10 pb-3 sticky top-0 bg-[#12131a] z-10">
               <h2 className="text-xs sm:text-sm font-black font-orbitron text-[#ccff00] uppercase tracking-wider flex items-center gap-1.5">
-                <Gem className="w-4 h-4 text-[#ccff00] animate-bounce" /> ADD DIAMONDS VIA RAZORPAY
+                <Wallet className="w-4 h-4 text-[#ccff00] animate-bounce" /> ADD MONEY TO WALLET
               </h2>
               <button onClick={() => setShowRechargeModal(false)} className="w-7 h-7 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-white cursor-pointer">&times;</button>
             </div>
 
             <div className="space-y-3">
-              <label className="block text-xs font-mono uppercase tracking-wider text-zinc-300 font-bold">Select Diamond Pack:</label>
+              <label className="block text-xs font-mono uppercase tracking-wider text-zinc-300 font-bold">Select Recharge Amount:</label>
               <div className="grid grid-cols-1 gap-2.5">
                 {DIAMOND_PACKS.map((pack, idx) => (
                   <div key={idx} onClick={() => setSelectedPack(pack)} className={`p-3 rounded-xl border cursor-pointer transition-all flex items-center justify-between ${selectedPack.price === pack.price ? 'bg-[#ccff00]/15 border-[#ccff00] shadow-[0_0_15px_rgba(204,255,0,0.3)]' : 'bg-[#181922] border-white/10 hover:border-white/30'}`}>
                     <div>
-                      <div className="text-xs font-black font-orbitron text-[#ccff00] flex items-center gap-1.5"><Gem className="w-3.5 h-3.5 text-[#ccff00]" /> {pack.diamonds} Diamonds</div>
+                      <div className="text-xs font-black font-orbitron text-[#ccff00] flex items-center gap-1.5"><Wallet className="w-3.5 h-3.5 text-[#ccff00]" />₹{pack.diamonds} Rupees</div>
                       <div className="text-[10px] text-zinc-400 font-mono">{pack.label}</div>
                     </div>
                     <div className="text-xs font-black font-mono text-emerald-400">₹{pack.price}</div>
@@ -1432,7 +1432,7 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
                 const finalTotal = selectedPack.price + 10;
                 setRechargeLoading(true);
 
-const options = {
+                const options = {
                   key: import.meta.env.VITE_RAZORPAY_KEY_ID,
                   amount: finalTotal * 100,
                   currency: "INR",
@@ -1493,7 +1493,7 @@ const options = {
                     email: userEmail || '',
                     contact: phone || '',
                   },
-                  theme: { 
+                  theme: {
                     color: "#ccff00",
                     backdrop_color: "rgba(10, 10, 12, 0.9)"
                   },
@@ -1502,7 +1502,7 @@ const options = {
                     backdropclose: false,
                     animation: true,
                     handleback: true,
-                    ondismiss: function() {
+                    ondismiss: function () {
                       setRechargeLoading(false);
                     }
                   }
@@ -1519,9 +1519,9 @@ const options = {
               disabled={rechargeLoading}
               className="w-full py-3.5 bg-[#ccff00] hover:bg-[#b8e600] text-black font-black font-orbitron text-xs uppercase tracking-widest rounded-xl transition-all cursor-pointer shadow-[0_0_15px_rgba(204,255,0,0.3)] disabled:opacity-50"
             >
-              {rechargeLoading ? 'PROCESSING...' : `PAY ₹{selectedPack.price + 10} VIA RAZORPAY`}
+              {rechargeLoading ? 'PROCESSING...' : `PAY ₹${selectedPack.price + 10} VIA RAZORPAY`}
             </button>
-          </div>
+                      </div>
         </div>
       )}
 
@@ -1587,7 +1587,7 @@ const options = {
                 const cashbackDiamonds = Math.floor(base * 0.05);
                 const earnedLeaguePoints = Math.floor(base / 10);
 
-const options = {
+                const options = {
                   key: import.meta.env.VITE_RAZORPAY_KEY_ID,
                   amount: finalTotal * 100,
                   currency: "INR",
@@ -1657,7 +1657,7 @@ const options = {
                     email: userEmail || '',
                     contact: phone || '',
                   },
-                  theme: { 
+                  theme: {
                     color: "#ccff00",
                     backdrop_color: "rgba(10, 10, 12, 0.9)"
                   },
@@ -1666,7 +1666,7 @@ const options = {
                     backdropclose: false,
                     animation: true,
                     handleback: true,
-                    ondismiss: function() {
+                    ondismiss: function () {
                       setCafePayLoading(false);
                     }
                   }
