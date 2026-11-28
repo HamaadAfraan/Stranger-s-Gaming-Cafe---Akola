@@ -42,6 +42,9 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
   const dragStartRef = useRef({ x: 0, y: 0 });
   const lastTouchDistRef = useRef(null);
 
+  const roundMoney = (val) => Math.round((Number(val) || 0) * 100) / 100;
+  const calcFivePercentCashback = (amt) => roundMoney((Number(amt) || 0) * 0.05);
+
   const getInitials = (nameStr) => {
     if (!nameStr) return 'G';
     const parts = nameStr.trim().split(' ');
@@ -54,7 +57,7 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
   const getSafeStorage = (key, defaultVal = 0) => {
     try {
       const val = localStorage.getItem(key);
-      return val !== null ? parseInt(val, 10) || defaultVal : defaultVal;
+      return val !== null ? roundMoney(parseFloat(val)) || defaultVal : defaultVal;
     } catch (e) {
       return defaultVal;
     }
@@ -66,7 +69,7 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
     } catch (e) { }
   };
 
-  const [gamerPoints, setGamerPoints] = useState(() => getSafeStorage('cached_gamer_points', 0));
+  const [gamerPoints, setGamerPoints] = useState(() => Math.floor(getSafeStorage('cached_gamer_points', 0)));
   const [redeemableDiamonds, setRedeemableDiamonds] = useState(() => getSafeStorage('cached_redeemable_diamonds', 0));
   const [loyaltyTier, setLoyaltyTier] = useState('BRONZE');
 
@@ -157,6 +160,37 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
     return isNaN(parsed) ? 0 : parsed;
   };
 
+  const isDirectMoneyPayment = (record) => {
+    const method = String(record.payment_method || record.paymentMethod || record.method || '').toLowerCase();
+    const utrOrPayId = String(record.utr || record.payment_id || record.razorpay_payment_id || '').toLowerCase();
+
+    if (
+      method === 'diamonds' ||
+      method === 'wallet' ||
+      method === 'coins' ||
+      method === 'cashback' ||
+      utrOrPayId.startsWith('diamond') ||
+      utrOrPayId.startsWith('wallet') ||
+      utrOrPayId.startsWith('coin')
+    ) {
+      return false;
+    }
+
+    if (
+      method.includes('razorpay') ||
+      method.includes('upi') ||
+      method.includes('card') ||
+      method.includes('netbanking') ||
+      method.includes('cash') ||
+      method.includes('direct') ||
+      utrOrPayId.startsWith('pay_')
+    ) {
+      return true;
+    }
+
+    return Number(record.price ?? record.amount ?? 0) > 0;
+  };
+
   const checkIsUpcoming = (bookingDateStr, slotTimeStr) => {
     if (!bookingDateStr) return false;
 
@@ -232,7 +266,7 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
                 setSafeStorage('cached_gamer_points', parsedPts);
 
                 const diamonds = data.redeemable_diamonds ?? data.diamonds ?? data.diamond_balance ?? data.available_diamonds ?? 0;
-                const parsedDiamonds = parseInt(diamonds, 10) || 0;
+                const parsedDiamonds = roundMoney(parseFloat(diamonds));
                 setRedeemableDiamonds(parsedDiamonds);
                 setSafeStorage('cached_redeemable_diamonds', parsedDiamonds);
 
@@ -1086,113 +1120,128 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
                   </div>
                 </div>
 
-                {userRecharges.length === 0 && userBookings.filter(b => b.payment_method === 'diamonds' || Number(b.amount || 0) > 0).length === 0 && userCafePayments.length === 0 ? (
-                  <div className="text-center py-12 bg-[#181922] border border-white/10 rounded-2xl">
-                    <p className="text-zinc-400 text-xs uppercase tracking-widest font-mono">No redeemable Coins transactions found.</p>
-                  </div>
-                ) : (
-                  (() => {
-                    const rechargeItems = userRecharges.map(r => ({
-                      id: r.id,
-                      type: 'recharge',
-                      title: `💎 Purchased ${r.diamonds} Diamonds Pack`,
-                      subText: `Payment ID: ${r.utr}`,
-                      date: r.created_at || r.date || '',
-                      createdAt: r.createdAt || r.created_at || r.date || '',
-                      change: Number(r.diamonds || 0),
-                      isAddition: true
-                    }));
-
-                    const bookingEvents = [];
-                    userBookings.forEach(b => {
-                      const amount = Number(b.amount || b.price || 0);
-                      const isDiamondPayment =
-                        b.payment_method === 'diamonds' ||
-                        String(b.utr || '').toLowerCase().includes('diamond') ||
-                        String(b.payment_id || '').toLowerCase().includes('diamond') ||
-                        String(b.payment_method || '').toLowerCase().includes('diamond');
-
-                      if (isDiamondPayment) {
-                        bookingEvents.push({
-                          id: b.id,
-                          type: 'booking_spend',
-                          title: `🎮 Spent on Booking (${b.screen || b.category || 'Station'})`,
-                          subText: `Booking ID: ${b.id} • Slot: ${b.slot_time || b.slot || 'N/A'}`,
-                          date: b.bookingDate || b.date || b.created_at || '',
-                          createdAt: b.createdAt || b.created_at || b.bookingDate || b.date || '',
-                          change: amount,
-                          isAddition: false
-                        });
-                      } else {
-                        const earnedCb = Math.floor(amount * 0.05);
-                        if (earnedCb > 0) {
-                          bookingEvents.push({
-                            id: `${b.id}-cb`,
-                            type: 'booking_cashback',
-                            title: `✨ Earned 5% Cashback from Booking`,
-                            subText: `Booking ID: ${b.id} (${b.screen || b.category || 'Station'})`,
-                            date: b.bookingDate || b.date || b.created_at || '',
-                            createdAt: b.createdAt || b.created_at || b.bookingDate || b.date || '',
-                            change: earnedCb,
-                            isAddition: true
-                          });
-                        }
-                      }
+                {(() => {
+                  const walletPurchaseItems = userRecharges
+                    .filter((r) => roundMoney(r.diamonds ?? r.amount ?? 0) > 0)
+                    .map((r) => {
+                      const addedAmt = roundMoney(r.diamonds ?? r.amount ?? 0);
+                      const paidAmt = roundMoney(r.base_amount ?? r.amount ?? addedAmt);
+                      return {
+                        id: `wallet-buy-${r.id}`,
+                        type: 'wallet_purchase',
+                        title: `💳 Wallet Money Purchased (+₹${addedAmt})`,
+                        subText: `${r.label || 'Wallet Pack'} • Ref: ${r.utr || r.payment_id || 'N/A'}`,
+                        bookingDate: r.created_at || r.date || '',
+                        date: r.created_at || r.date || '',
+                        createdAt: r.createdAt || r.created_at || r.date || '',
+                        paidAmount: paidAmt,
+                        change: addedAmt,
+                        isAddition: true
+                      };
                     });
 
-                    const cafeCashbacks = userCafePayments.filter(p => Number(p.cashback_diamonds || 0) > 0).map(p => ({
-                      id: p.id,
-                      type: 'cafe_cashback',
-                      title: `☕ Cafe Direct Payment Cashback`,
-                      subText: `Payment ID: ${p.payment_id || 'N/A'}`,
-                      date: p.created_at || '',
-                      createdAt: p.createdAt || p.created_at || '',
-                      change: Number(p.cashback_diamonds || 0),
-                      isAddition: true
-                    }));
+                  const directMoneyBookingCashbacks = userBookings
+                    .filter((b) => String(b.status || '').toUpperCase() !== 'CANCELLED')
+                    .filter((b) => isDirectMoneyPayment(b))
+                    .map((b) => {
+                      const paidAmt = roundMoney(b.price ?? b.amount ?? 0);
+                      const cashbackAmt =
+                        b.cashback_amount !== undefined
+                          ? roundMoney(b.cashback_amount)
+                          : b.cashback_diamonds !== undefined
+                            ? roundMoney(b.cashback_diamonds)
+                            : calcFivePercentCashback(paidAmt);
 
-                    const allDiamondEvents = [...rechargeItems, ...bookingEvents, ...cafeCashbacks];
+                      return {
+                        id: `booking-cb-${b.id}`,
+                        type: 'booking_cashback',
+                        title: `🎮 ${b.category || b.station_id} ${b.screen ? `(${b.screen})` : ''} ${b.selectedGame ? `- ${b.selectedGame}` : ''}`,
+                        subText: `ID: ${b.id} • Slot: ${b.slot_time || b.slot || 'N/A'}`,
+                        bookingDate: b.bookingDate || b.date || '',
+                        date: b.bookingDate || b.date || b.created_at || '',
+                        createdAt: b.createdAt || b.created_at || b.bookingDate || b.date || '',
+                        paidAmount: paidAmt,
+                        change: cashbackAmt,
+                        isAddition: true
+                      };
+                    })
+                    .filter((item) => item.change > 0);
 
-                    const sortedAsc = [...allDiamondEvents].sort((a, b) => getTimestampMillis(a) - getTimestampMillis(b));
+                  const directMoneyCafeCashbacks = userCafePayments
+                    .filter((p) => String(p.status || '').toUpperCase() !== 'REJECTED')
+                    .filter((p) => isDirectMoneyPayment(p))
+                    .map((p) => {
+                      const paidAmt = roundMoney(p.base_amount ?? p.amount ?? 0);
+                      const cashbackAmt =
+                        p.cashback_diamonds !== undefined
+                          ? roundMoney(p.cashback_diamonds)
+                          : p.cashback_amount !== undefined
+                            ? roundMoney(p.cashback_amount)
+                            : calcFivePercentCashback(paidAmt);
 
-                    let runningBal = 0;
-                    const mappedWithRunning = sortedAsc.map(item => {
-                      const prev = runningBal;
-                      if (item.isAddition) {
-                        runningBal += item.change;
-                      } else {
-                        runningBal -= item.change;
-                      }
-                      return { ...item, startBal: prev, endBal: runningBal };
-                    });
+                      return {
+                        id: `cafe-cb-${p.id}`,
+                        type: 'cafe_cashback',
+                        title: `☕ Direct Cafe Visit & Payment`,
+                        subText: `Payment ID: ${p.payment_id || p.utr || 'N/A'}`,
+                        bookingDate: p.created_at || '',
+                        date: p.created_at || '',
+                        createdAt: p.createdAt || p.created_at || '',
+                        paidAmount: paidAmt,
+                        change: cashbackAmt,
+                        isAddition: true
+                      };
+                    })
+                    .filter((item) => item.change > 0);
 
-                    const finalDisplayedEvents = mappedWithRunning.sort((a, b) => {
-                      const tA = getTimestampMillis(a);
-                      const tB = getTimestampMillis(b);
-                      return diamondSortDir === 'desc' ? tB - tA : tA - tB;
-                    });
+                  const combinedWalletItems = [
+                    ...walletPurchaseItems,
+                    ...directMoneyBookingCashbacks,
+                    ...directMoneyCafeCashbacks
+                  ];
 
-                    return finalDisplayedEvents.map((item, idx) => (
-                      <div key={item.id || idx} className="bg-[#181922] border border-white/10 p-4 rounded-2xl flex justify-between items-center shadow-xl font-mono">
-                        <div>
-                          <span className={`text-xs font-bold font-orbitron block ${item.isAddition ? 'text-[#ccff00]' : 'text-red-400'}`}>
-                            {item.title}
-                          </span>
-                          <span className="text-[10px] text-zinc-400 block mt-0.5">{item.subText}</span>
-                          <span className="text-[10px] text-cyan-300 block mt-0.5">⏱️ Action Time: {formatDateTimeString(item.createdAt)}</span>
-                          <span className="text-[9px] text-zinc-400 block mt-1">
-                            Balance: <strong className="text-zinc-300">{item.startBal}</strong> {item.isAddition ? '+' : '-'} <strong className={item.isAddition ? 'text-[#ccff00]' : 'text-red-400'}>{item.change}</strong> = <strong className="text-cyan-300">{item.endBal} Total</strong>
-                          </span>
-                        </div>
-                        <div className="text-right">
-                          <span className={`text-[10px] font-bold px-2.5 py-1 rounded-xl uppercase block mb-1 border font-orbitron ${item.isAddition ? 'bg-[#ccff00]/10 border-[#ccff00]/30 text-[#ccff00]' : 'bg-red-950/50 border-red-500/30 text-red-300'}`}>
-                            {item.isAddition ? `+${item.change} Diamonds` : `-${item.change} Diamonds`}
-                          </span>
-                        </div>
+                  if (combinedWalletItems.length === 0) {
+                    return (
+                      <div className="text-center py-12 bg-[#181922] border border-white/10 rounded-2xl">
+                        <p className="text-zinc-400 text-xs uppercase tracking-widest font-mono">
+                          No wallet purchases or direct-money cashback records found.
+                        </p>
                       </div>
-                    ));
-                  })()
-                )}
+                    );
+                  }
+
+                  const sortedWalletItems = sortItemsGeneric(combinedWalletItems, diamondSortMode, diamondSortDir);
+
+                  let runningBal = 0;
+                  const mappedWithRunning = sortedWalletItems.map((item) => {
+                    const prev = runningBal;
+                    runningBal = roundMoney(runningBal + item.change);
+                    return { ...item, startBal: prev, endBal: runningBal };
+                  });
+
+                  return mappedWithRunning.map((item, idx) => (
+                    <div key={item.id || idx} className="bg-[#181922] border border-white/10 p-4 rounded-2xl flex justify-between items-center shadow-xl font-mono">
+                      <div>
+                        <span className="text-xs font-bold font-orbitron text-[#ccff00] block">
+                          {item.title}
+                        </span>
+                        <span className="text-[10px] text-zinc-400 block mt-0.5">{item.subText}</span>
+                        <span className="text-[10px] text-cyan-300 block mt-0.5">
+                          ⏱️ Action Time: {formatDateTimeString(item.createdAt)}
+                        </span>
+                        <span className="text-[9px] text-zinc-400 block mt-1">
+                          Wallet: <strong className="text-zinc-300">₹{item.startBal}</strong> + <strong className="text-[#ccff00]">+₹{item.change}</strong> = <strong className="text-cyan-300">₹{item.endBal} Total</strong>
+                        </span>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-[10px] font-bold px-2.5 py-1 rounded-xl uppercase block mb-1 bg-[#ccff00]/10 border border-[#ccff00]/30 text-[#ccff00] font-orbitron">
+                          {item.type === 'wallet_purchase' ? `+₹${item.change} Wallet` : `+₹${item.change} Cashback`}
+                        </span>
+                        <span className="text-[10px] text-zinc-400">Paid ₹{item.paidAmount}</span>
+                      </div>
+                    </div>
+                  ));
+                })()}
               </div>
             )}
 
@@ -1256,7 +1305,7 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
                         id: p.id,
                         type: 'cafe_payment',
                         title: `☕ Direct Cafe Visit & Payment`,
-                        subText: `Payment ID: ${p.payment_id || 'N/A'} • 💎 +${p.cashback_diamonds || 0} Diamonds`,
+                        subText: `Payment ID: ${p.payment_id || 'N/A'} • 💎 +₹${p.cashback_diamonds || 0} Wallet`,
                         date: p.created_at || '',
                         createdAt: p.createdAt || p.created_at || '',
                         amount: amount,
@@ -1437,9 +1486,8 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
                   amount: finalTotal * 100,
                   currency: "INR",
                   name: "Stranger's Gaming Cafe",
-                  description: `Diamond Recharge - ${selectedPack.diamonds} Diamonds`,
+                  description: `Wallet Recharge - ₹${selectedPack.diamonds}`,
                   image: "/favicon.ico",
-                  // 👇 Yeh add karein backend/webhook tracking ke liye
                   notes: {
                     type: 'diamond_recharge',
                     userId: String(userId || ''),
@@ -1449,7 +1497,6 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
                     baseAmount: String(selectedPack.price),
                   },
                   handler: async function (response) {
-                    // Aapka existing success handling code...
                     try {
                       await addDoc(collection(db, 'diamond_recharges'), {
                         user_id: userId,
@@ -1466,7 +1513,7 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
                         created_at: new Date().toISOString()
                       });
 
-                      const newDiamondsTotal = redeemableDiamonds + selectedPack.diamonds;
+                      const newDiamondsTotal = roundMoney(redeemableDiamonds + selectedPack.diamonds);
                       if (userId) {
                         const userRef = doc(db, 'profiles', userId);
                         await updateDoc(userRef, {
@@ -1478,7 +1525,7 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
                       setRedeemableDiamonds(newDiamondsTotal);
                       setSafeStorage('cached_redeemable_diamonds', newDiamondsTotal);
 
-                      showToast(`🎉 Success! ${selectedPack.diamonds} Diamonds added to your account!`, 'success', 'Recharge Successful');
+                      showToast(`🎉 Success! ₹${selectedPack.diamonds} added to your wallet!`, 'success', 'Recharge Successful');
                       setShowRechargeModal(false);
                       fetchUserData(userEmail, userId, phone);
                     } catch (err) {
@@ -1521,7 +1568,7 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
             >
               {rechargeLoading ? 'PROCESSING...' : `PAY ₹${selectedPack.price + 10} VIA RAZORPAY`}
             </button>
-                      </div>
+          </div>
         </div>
       )}
 
@@ -1567,6 +1614,11 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
                   <span className="text-white font-bold">₹10</span>
                 </div>
 
+                <div className="flex justify-between items-center text-emerald-300">
+                  <span>5% Cashback Earned:</span>
+                  <span className="font-bold">+₹{calcFivePercentCashback(cafePayAmount)}</span>
+                </div>
+
                 <div className="border-t border-white/10 pt-2 flex justify-between items-center text-sm font-bold font-orbitron text-[#ccff00]">
                   <span>Total Amount:</span>
                   <span>₹{Number(cafePayAmount) + 10}</span>
@@ -1584,7 +1636,7 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
                 }
 
                 setCafePayLoading(true);
-                const cashbackDiamonds = Math.floor(base * 0.05);
+                const cashbackDiamonds = calcFivePercentCashback(base);
                 const earnedLeaguePoints = Math.floor(base / 10);
 
                 const options = {
@@ -1592,9 +1644,8 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
                   amount: finalTotal * 100,
                   currency: "INR",
                   name: "Stranger's Gaming Cafe",
-                  description: `Direct Cafe Payment (Earn ${cashbackDiamonds} Diamonds)`,
+                  description: `Direct Cafe Payment (Earn ₹${cashbackDiamonds} Cashback)`,
                   image: "/favicon.ico",
-                  // 👇 Yeh add karein backend/webhook tracking ke liye
                   notes: {
                     type: 'cafe_direct_payment',
                     userId: String(userId || ''),
@@ -1605,7 +1656,6 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
                     leaguePoints: String(earnedLeaguePoints),
                   },
                   handler: async function (response) {
-                    // Aapka existing success handling code...
                     try {
                       await addDoc(collection(db, 'cafe_direct_payments'), {
                         user_id: userId,
@@ -1624,7 +1674,7 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
                         created_at: new Date().toISOString()
                       });
 
-                      const newDiamondsTotal = redeemableDiamonds + cashbackDiamonds;
+                      const newDiamondsTotal = roundMoney(redeemableDiamonds + cashbackDiamonds);
                       const newGamerPoints = gamerPoints + earnedLeaguePoints;
 
                       if (userId) {
@@ -1641,7 +1691,7 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
                       setSafeStorage('cached_redeemable_diamonds', newDiamondsTotal);
                       setSafeStorage('cached_gamer_points', newGamerPoints);
 
-                      showToast(`🎉 Payment Successful! Earned 💎 ${cashbackDiamonds} Diamonds & 🪙 ${earnedLeaguePoints} League Pts!`, 'success', 'Cafe Payment Success');
+                      showToast(`🎉 Payment Successful! Earned ₹${cashbackDiamonds} Wallet Cashback & 🪙 ${earnedLeaguePoints} League Pts!`, 'success', 'Cafe Payment Success');
                       setShowCafePayModal(false);
                       setCafePayAmount('');
                       fetchUserData(userEmail, userId, phone);
@@ -1800,7 +1850,7 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
                 {selectedRecord.type === 'cafe_payment' && (
                   <div className="flex justify-between border-b border-white/5 pb-1.5">
                     <span className="text-zinc-400">Cashback Earned:</span>
-                    <span className="text-emerald-400 font-bold">💎 +{selectedRecord.data.cashback_diamonds} Diamonds</span>
+                    <span className="text-emerald-400 font-bold">+₹{selectedRecord.data.cashback_diamonds} Wallet</span>
                   </div>
                 )}
                 <div className="flex justify-between border-b border-white/5 pb-1.5">

@@ -260,7 +260,7 @@ export const BookingModal = ({
                 phone: data.phone || currentUser.phoneNumber || '',
               }));
               setUserGamerPoints(parseInt(data.gamer_points, 10) || 0);
-              setUserRedeemableDiamonds(parseInt(data.redeemable_diamonds, 10) || 0);
+              setUserRedeemableDiamonds(parseFloat(data.redeemable_diamonds) || 0);
             } else {
               setFormData((prev) => ({
                 ...prev,
@@ -396,13 +396,15 @@ export const BookingModal = ({
           let newGamerPoints = userGamerPoints;
           let newRedeemableDiamonds = userRedeemableDiamonds;
 
+          const roundAmt = (val) => Math.round((Number(val) || 0) * 100) / 100;
+
           if (paymentMethod === 'diamonds') {
-            newRedeemableDiamonds = Math.max(0, userRedeemableDiamonds - bookingPrice);
+            newRedeemableDiamonds = roundAmt(Math.max(0, userRedeemableDiamonds - bookingPrice));
             newGamerPoints = userGamerPoints + Math.floor(bookingPrice / 10);
           } else {
-            const upiEarned = Math.floor(bookingPrice * 0.05);
+            const upiEarned = roundAmt(bookingPrice * 0.05);
             newGamerPoints = userGamerPoints + Math.floor(bookingPrice / 10);
-            newRedeemableDiamonds = userRedeemableDiamonds + upiEarned;
+            newRedeemableDiamonds = roundAmt(userRedeemableDiamonds + upiEarned);
           }
 
           const userDocRef = doc(db, 'profiles', currentUserId);
@@ -435,7 +437,7 @@ export const BookingModal = ({
         return;
       }
 
-const options = {
+      const options = {
         key: razorpayKeyId,
         amount: Math.round(bookingPrice * 100),
         currency: "INR",
@@ -464,7 +466,7 @@ const options = {
           email: userEmail,
           contact: formData.phone.trim(),
         },
-        theme: { 
+        theme: {
           color: "#ccff00",
           backdrop_color: "rgba(10, 10, 12, 0.9)" // <-- Dark theme consistency
         },
@@ -474,7 +476,7 @@ const options = {
           animation: true,
           handleback: true,
           // 👇 Low-end phone ke liye modal close / background dismiss handler
-          ondismiss: function() {
+          ondismiss: function () {
             setIsSubmitting(false);
           }
         }
