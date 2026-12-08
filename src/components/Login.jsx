@@ -186,7 +186,7 @@ export default function Login({ onClose, onLoginSuccess }) {
           email: pendingUser.email || email,
           avatar_url: userAvatar, // Google DP ya default fallback handle karne ke liye clean URL
           gamer_points: 0,
-          redeemable_diamonds: 0,
+          redeemable_diamonds: 0.01,
           updated_at: new Date().toISOString()
         }, { merge: true });
 
