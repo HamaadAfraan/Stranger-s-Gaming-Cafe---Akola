@@ -38,8 +38,8 @@ const BookingPayment = ({
     const durationMins = endTime - startTime;
     if (selectedCategory === 'PS5' && selectedGame === 'GTA 6' && durationMins >= 180) {
       const isVIP = selectedScreen?.includes('55"');
-      const hrRate = isVIP ? 250 : 200;
-      const min30Rate = isVIP ? 150 : 120;
+      const hrRate = isVIP ? 180 : 150;
+      const min30Rate = isVIP ? 100 : 80;
 
       const fullHours = Math.floor(durationMins / 60);
       const remainingMins = durationMins % 60;

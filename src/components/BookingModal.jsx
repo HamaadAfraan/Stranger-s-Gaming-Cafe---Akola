@@ -126,9 +126,9 @@ const calculateBookingPrice = ({
 
   if (selectedCategory === 'PS5' && selectedGame === 'GTA 6') {
     const isVIP = selectedScreen === '55" VIP';
-    const base3HourPrice = isVIP ? 650 : 500;
-    const hourlyExtraRate = isVIP ? 250 : 200;
-    const halfHourExtraRate = isVIP ? 150 : 120;
+    const base3HourPrice = isVIP ? 500 : 400;
+    const hourlyExtraRate = isVIP ? 180 : 150;
+    const halfHourExtraRate = isVIP ? 100 : 80;
 
     if (totalMinutes > 0 && totalMinutes % 180 === 0) {
       const blocksOf3Hours = totalMinutes / 180;

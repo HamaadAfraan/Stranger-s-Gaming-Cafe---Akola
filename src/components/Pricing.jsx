@@ -57,11 +57,11 @@ export const Pricing = ({ onOpenBooking }) => {
             <div className="grid grid-cols-3 gap-2 text-center font-mono text-xs">
               <div className="bg-[#181922] p-2.5 rounded-xl border border-white/5 flex flex-col justify-center">
                 <span className="text-gray-400 text-[9px] block font-bold uppercase">30 MIN</span>
-                <span className="text-[#ccff00] font-black text-sm">₹150</span>
+                <span className="text-[#ccff00] font-black text-sm">₹100</span>
               </div>
               <div className="bg-[#181922] p-2.5 rounded-xl border border-white/5 flex flex-col justify-center">
                 <span className="text-gray-400 text-[9px] block font-bold uppercase">1 HOUR</span>
-                <span className="text-[#ccff00] font-black text-sm">₹250</span>
+                <span className="text-[#ccff00] font-black text-sm">₹180</span>
               </div>
               
               {/* 🔥 HIGHLIGHTED 3 HOUR PACK */}
@@ -70,7 +70,7 @@ export const Pricing = ({ onOpenBooking }) => {
                   🔥 BEST VALUE
                 </span>
                 <span className="text-white text-[9px] block font-bold uppercase">3 HOUR</span>
-                <span className="text-[#ccff00] font-black text-base drop-shadow-[0_0_8px_rgba(204,255,0,0.8)]">₹650</span>
+                <span className="text-[#ccff00] font-black text-base drop-shadow-[0_0_8px_rgba(204,255,0,0.8)]">₹500</span>
               </div>
             </div>
           </div>
@@ -87,11 +87,11 @@ export const Pricing = ({ onOpenBooking }) => {
             <div className="grid grid-cols-3 gap-2 text-center font-mono text-xs">
               <div className="bg-[#181922] p-2.5 rounded-xl border border-white/5 flex flex-col justify-center">
                 <span className="text-gray-400 text-[9px] block font-bold uppercase">30 MIN</span>
-                <span className="text-[#ccff00] font-black text-sm">₹120</span>
+                <span className="text-[#ccff00] font-black text-sm">₹80</span>
               </div>
               <div className="bg-[#181922] p-2.5 rounded-xl border border-white/5 flex flex-col justify-center">
                 <span className="text-gray-400 text-[9px] block font-bold uppercase">1 HOUR</span>
-                <span className="text-[#ccff00] font-black text-sm">₹200</span>
+                <span className="text-[#ccff00] font-black text-sm">₹150</span>
               </div>
               
               {/* 🔥 HIGHLIGHTED 3 HOUR PACK */}
@@ -100,7 +100,7 @@ export const Pricing = ({ onOpenBooking }) => {
                   🔥 POPULAR
                 </span>
                 <span className="text-white text-[9px] block font-bold uppercase">3 HOUR</span>
-                <span className="text-[#ccff00] font-black text-base drop-shadow-[0_0_8px_rgba(204,255,0,0.8)]">₹500</span>
+                <span className="text-[#ccff00] font-black text-base drop-shadow-[0_0_8px_rgba(204,255,0,0.8)]">₹400</span>
               </div>
             </div>
           </div>

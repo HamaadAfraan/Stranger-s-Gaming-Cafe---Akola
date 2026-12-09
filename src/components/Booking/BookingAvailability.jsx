@@ -157,9 +157,9 @@ const BookingAvailability = ({
 
     if (selectedCategory === 'PS5' && selectedGame === 'GTA 6') {
       const isVIP = selectedScreen?.includes('55"');
-      const base3HourPrice = isVIP ? 650 : 500;
-      const hourlyExtraRate = isVIP ? 250 : 200;
-      const halfHourExtraRate = isVIP ? 150 : 120;
+      const base3HourPrice = isVIP ? 500 : 400;
+      const hourlyExtraRate = isVIP ? 180 : 150;
+      const halfHourExtraRate = isVIP ? 100 : 80;
 
       if (durationMins > 0 && durationMins % 180 === 0) {
         const blocksOf3Hours = durationMins / 180;
@@ -193,13 +193,13 @@ const BookingAvailability = ({
 
   const dynamicTotalAmount = calculateFinalPrice();
 
-  const getOriginalComparisonPrice = () => {
+const getOriginalComparisonPrice = () => {
     if (!startTime || !endTime) return null;
     const durationMins = endTime - startTime;
     if (selectedCategory === 'PS5' && selectedGame === 'GTA 6' && durationMins >= 180) {
       const isVIP = selectedScreen?.includes('55"');
-      const hrRate = isVIP ? 250 : 200;
-      const min30Rate = isVIP ? 150 : 120;
+      const hrRate = isVIP ? 180 : 150;
+      const min30Rate = isVIP ? 100 : 80;
 
       const fullHours = Math.floor(durationMins / 60);
       const remainingMins = durationMins % 60;
