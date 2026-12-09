@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.strangersgamingcafeakola.twa",
+      "sha256_cert_fingerprints": [
+        "71:92:FC:D2:9E:77:77:A2:2D:8D:33:06:FF:07:3E:04:B8:3C:A3:5C:CB:ED:1A:30:72:05:8C:12:6D:72:6F:BA"
+      ]
+    }
+  }
+]
