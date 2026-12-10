@@ -35,9 +35,9 @@ export const Pricing = ({ onOpenBooking }) => {
 
           {/* Special Rates Revealed Badge */}
           <div className="bg-[#0a0a0c] border border-[#ccff00]/40 px-4 py-2 rounded-xl text-center shadow-inner">
-            <span className="text-[10px] text-gray-400 font-bold uppercase tracking-widest block font-mono">SPECIAL RATES</span>
+            <span className="text-[10px] text-gray-400 font-bold uppercase tracking-widest block font-mono">NO SPECIAL RATES</span>
             <span className="text-[#ccff00] font-black text-xs sm:text-sm tracking-wider font-orbitron animate-pulse">
-              ⚡ RATES REVEALED
+              ⚡ Same As Other Games
             </span>
           </div>
         </div>
@@ -108,7 +108,7 @@ export const Pricing = ({ onOpenBooking }) => {
         </div>
 
         <p className="text-center text-xs text-gray-400 mt-5 font-medium italic font-mono relative z-10">
-          ⚡ Early slot pre-bookings for GTA 6 Launch Week at STRANGERS GAMING CAFE AKOLA will open soon!
+          ⚡ Early slot pre-bookings for GTA 6 Launch Week at STRANGERS GAMING CAFE AKOLA Now open!
         </p>
       </div>
 
