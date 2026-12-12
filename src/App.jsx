@@ -13,6 +13,7 @@ import { BookingModal } from './components/BookingModal';
 import Login from './components/Login';
 import ProfilePage from './components/ProfilePage';
 import { GalleryExperience } from './components/GalleryExperience';
+import AppDownloadSection from "./components/AppDownloadSection";
 
 // Firebase imports (Unchanged)
 import { auth, db } from './firebase';
@@ -108,7 +109,7 @@ export default function App() {
     };
   }, [isBookingOpen]);
 
-const handleOpenBooking = () => {
+  const handleOpenBooking = () => {
     // Agar user logged in nahi hai, toh Login modal open karo aur booking roko
     if (!session) {
       setShowLoginModal(true);
@@ -132,12 +133,12 @@ const handleOpenBooking = () => {
       </div>
 
       <Navbar
-  onOpenBooking={handleOpenBooking}
-  onOpenLogin={() => setShowLoginModal(true)}
-  session={session}
-  onOpenProfile={() => setCurrentView('profile')}
-  onGoHome={() => setCurrentView('home')}  // <-- Yeh line add karni hai
-/>
+        onOpenBooking={handleOpenBooking}
+        onOpenLogin={() => setShowLoginModal(true)}
+        session={session}
+        onOpenProfile={() => setCurrentView('profile')}
+        onGoHome={() => setCurrentView('home')}  // <-- Yeh line add karni hai
+      />
 
       {currentView === 'profile' && session ? (
         <ProfilePage
@@ -169,7 +170,7 @@ const handleOpenBooking = () => {
           <section id="gallery" className="w-full">
             <GalleryExperience />
           </section>
-          
+
           <section id="pricing" className="w-full">
             <Pricing onOpenBooking={handleOpenBooking} />
             <Perks />
@@ -185,6 +186,7 @@ const handleOpenBooking = () => {
         </main>
       )}
 
+      <AppDownloadSection />
       <Footer />
 
       <BookingModal
