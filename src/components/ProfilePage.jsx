@@ -13,7 +13,7 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
   const [activeTab, setActiveTab] = useState('dashboard');
   const [bookingSubTab, setBookingSubTab] = useState('upcoming');
   const [walletTab, setWalletTab] = useState('redeemable');
-
+  const [cafePayMethod, setCafePayMethod] = useState('razorpay');
   const [bookingSortMode, setBookingSortMode] = useState('time');
   const [bookingSortDir, setBookingSortDir] = useState('desc');
 
@@ -22,6 +22,8 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
 
   const [leagueSortMode, setLeagueSortMode] = useState('time');
   const [leagueSortDir, setLeagueSortDir] = useState('desc');
+
+  const [cafePaymentSortDir, setCafePaymentSortDir] = useState('desc');
 
   const [showTierModal, setShowTierModal] = useState(false);
 
@@ -117,48 +119,63 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [activeTab, bookingSubTab, walletTab]);
 
-  const formatDateString = (rawDate) => {
-    if (!rawDate) return 'N/A';
-    try {
-      const d = new Date(rawDate);
-      if (isNaN(d.getTime())) return rawDate;
-      return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).replace(/ /g, '-');
-    } catch {
-      return rawDate;
+const normalizeDateValue = (rawVal) => {
+  if (!rawVal) return null;
+  if (typeof rawVal === 'object') {
+    if (typeof rawVal.toDate === 'function') {
+      return rawVal.toDate();
     }
-  };
+    if (typeof rawVal.seconds === 'number') {
+      const ms = rawVal.seconds * 1000 + Math.floor((rawVal.nanoseconds || 0) / 1e6);
+      return new Date(ms);
+    }
+  }
+  return rawVal;
+};
 
-  const formatDateTimeString = (rawVal) => {
-    if (!rawVal) return 'N/A';
-    try {
-      if (typeof rawVal === 'object' && typeof rawVal.toDate === 'function') {
-        return rawVal.toDate().toLocaleString('en-GB', {
-          day: '2-digit', month: 'short', year: 'numeric',
-          hour: '2-digit', minute: '2-digit', hour12: true
-        });
-      }
-      const d = new Date(rawVal);
-      if (!isNaN(d.getTime())) {
-        return d.toLocaleString('en-GB', {
-          day: '2-digit', month: 'short', year: 'numeric',
-          hour: '2-digit', minute: '2-digit', hour12: true
-        });
-      }
-      return String(rawVal);
-    } catch {
-      return String(rawVal);
-    }
-  };
+const formatDateString = (rawDate) => {
+  const normalized = normalizeDateValue(rawDate);
+  if (!normalized) return 'N/A';
+  try {
+    const d = new Date(normalized);
+    if (isNaN(d.getTime())) return typeof normalized === 'string' ? normalized : 'N/A';
+    return d
+      .toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+      .replace(/ /g, '-');
+  } catch {
+    return 'N/A';
+  }
+};
 
-  const getTimestampMillis = (item) => {
-    const raw = item.createdAt || item.created_at || item.created_time || item.bookingDate || item.date;
-    if (!raw) return 0;
-    if (typeof raw === 'object' && typeof raw.toDate === 'function') {
-      return raw.toDate().getTime();
+const formatDateTimeString = (rawVal) => {
+  const normalized = normalizeDateValue(rawVal);
+  if (!normalized) return 'N/A';
+  try {
+    const d = new Date(normalized);
+    if (!isNaN(d.getTime())) {
+      return d.toLocaleString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      });
     }
-    const parsed = new Date(raw).getTime();
-    return isNaN(parsed) ? 0 : parsed;
-  };
+    return typeof normalized === 'string' ? normalized : 'N/A';
+  } catch {
+    return 'N/A';
+  }
+};
+
+const getTimestampMillis = (item) => {
+  const raw = normalizeDateValue(
+    item.createdAt || item.created_at || item.created_time || item.bookingDate || item.date
+  );
+  if (!raw) return 0;
+  const parsed = new Date(raw).getTime();
+  return isNaN(parsed) ? 0 : parsed;
+};
 
   const isDirectMoneyPayment = (record) => {
     const method = String(record.payment_method || record.paymentMethod || record.method || '').toLowerCase();
@@ -986,36 +1003,59 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
           </div>
         )}
 
-        {activeTab === 'cafe-payments' && (
+{activeTab === 'cafe-payments' && (
           <div className="space-y-4">
-            <h2 className="text-base font-black font-orbitron text-white uppercase tracking-wider flex items-center gap-2">
-              <CreditCard className="w-5 h-5 text-emerald-400" /> Cafe Direct Payments
-            </h2>
+            <div className="flex items-center justify-between flex-wrap gap-2 bg-[#181922] p-3 rounded-2xl border border-white/10">
+              <h2 className="text-sm sm:text-base font-black font-orbitron text-white uppercase tracking-wider flex items-center gap-2">
+                <CreditCard className="w-5 h-5 text-emerald-400" /> Cafe Direct Payments
+              </h2>
+
+              {userCafePayments.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setCafePaymentSortDir(prev => (prev === 'desc' ? 'asc' : 'desc'))}
+                  className="px-2.5 py-1.5 bg-[#0a0a0c] hover:bg-emerald-500 hover:text-black border border-emerald-500/40 font-mono text-xs font-bold rounded-xl transition-all cursor-pointer text-emerald-300 flex items-center gap-1"
+                >
+                  {cafePaymentSortDir === 'desc' ? <ArrowDown className="w-3.5 h-3.5" /> : <ArrowUp className="w-3.5 h-3.5" />}
+                  <span className="text-[10px]">
+                    {cafePaymentSortDir === 'desc' ? 'LATEST FIRST' : 'OLDEST FIRST'}
+                  </span>
+                </button>
+              )}
+            </div>
 
             {userCafePayments.length === 0 ? (
               <div className="text-center py-16 bg-[#181922] border border-white/10 rounded-2xl space-y-2">
                 <div className="text-3xl">☕</div>
                 <h4 className="text-sm font-black font-orbitron text-white">No direct cafe payments yet!</h4>
-                <p className="text-xs text-zinc-400 font-mono">Pay via Razorpay at the cafe counter to earn redeemable Coins cashback.</p>
+                <p className="text-xs text-zinc-400 font-mono">Pay via Razorpay or Wallet at the cafe counter to view history here.</p>
               </div>
             ) : (
-              userCafePayments.map((p, idx) => (
-                <div key={p.id || idx} onClick={() => setSelectedRecord({ type: 'cafe_payment', data: p })} className="bg-[#181922] border border-white/10 hover:border-emerald-500/50 p-4 rounded-2xl flex justify-between items-center cursor-pointer transition-all shadow-xl font-mono">
-                  <div>
-                    <span className="text-xs font-bold font-orbitron text-emerald-400 block">☕ Direct Cafe Visit</span>
-                    <span className="text-[10px] text-zinc-400 block mt-0.5">ID: {p.payment_id || p.utr} • ⏱️ {formatDateTimeString(p.created_at)}</span>
+              [...userCafePayments]
+                .sort((a, b) => {
+                  const valA = getTimestampMillis(a);
+                  const valB = getTimestampMillis(b);
+                  return cafePaymentSortDir === 'desc' ? valB - valA : valA - valB;
+                })
+                .map((p, idx) => (
+                  <div key={p.id || idx} onClick={() => setSelectedRecord({ type: 'cafe_payment', data: p })} className="bg-[#181922] border border-white/10 hover:border-emerald-500/50 p-4 rounded-2xl flex justify-between items-center cursor-pointer transition-all shadow-xl font-mono">
+                    <div>
+                      <span className="text-xs font-bold font-orbitron text-emerald-400 block">☕ Direct Cafe Visit</span>
+                      <span className="text-[10px] text-zinc-400 block mt-0.5">
+                        ID: {p.payment_id || p.utr} • ⏱️ {p.paid_at_time || formatDateTimeString(p.createdAt || p.created_at)}
+                      </span>
+                    </div>
+                    <div className="text-right font-mono">
+                      <span className={`text-[9px] font-bold px-2 py-0.5 rounded uppercase block mb-1 ${String(p.status || '').toUpperCase() === 'SUCCESS' || String(p.status || '').toUpperCase() === 'APPROVED' ? 'bg-emerald-950 text-emerald-300' :
+                        String(p.status || '').toUpperCase() === 'REJECTED' ? 'bg-red-950 text-red-300' :
+                          'bg-amber-950 text-amber-300 animate-pulse'
+                        }`}>
+                        {p.status || 'SUCCESS'}
+                      </span>
+                      <span className="text-xs font-black text-[#ccff00]">₹{p.amount}</span>
+                    </div>
                   </div>
-                  <div className="text-right font-mono">
-                    <span className={`text-[9px] font-bold px-2 py-0.5 rounded uppercase block mb-1 ${String(p.status || '').toUpperCase() === 'SUCCESS' || String(p.status || '').toUpperCase() === 'APPROVED' ? 'bg-emerald-950 text-emerald-300' :
-                      String(p.status || '').toUpperCase() === 'REJECTED' ? 'bg-red-950 text-red-300' :
-                        'bg-amber-950 text-amber-300 animate-pulse'
-                      }`}>
-                      {p.status || 'SUCCESS'}
-                    </span>
-                    <span className="text-xs font-black text-[#ccff00]">₹{p.amount}</span>
-                  </div>
-                </div>
-              ))
+                ))
             )}
           </div>
         )}
@@ -1430,147 +1470,392 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
         </div>
       )}
 
-{/* DIAMOND RECHARGE MODAL (RAZORPAY) */}
-{showRechargeModal && (
-  <div
-    className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center p-3 z-[9999] overflow-y-auto"
-    onClick={() => setShowRechargeModal(false)}
-  >
-    <div
-      className="bg-[#12131a] border border-[#ccff00]/40 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl relative text-white my-auto max-h-[90vh] overflow-y-auto font-sans"
-      onClick={(e) => e.stopPropagation()}
-    >
-      <div className="flex justify-between items-center border-b border-white/10 pb-3 sticky top-0 bg-[#12131a] z-10">
-        <h2 className="text-xs sm:text-sm font-black font-orbitron text-[#ccff00] uppercase tracking-wider flex items-center gap-1.5">
-          <Wallet className="w-4 h-4 text-[#ccff00]" /> ADD MONEY ⚡
-        </h2>
-
-        <button
-          type="button"
+      {/* DIAMOND RECHARGE MODAL (RAZORPAY) */}
+      {showRechargeModal && (
+        <div
+          className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center p-3 z-[9999] overflow-y-auto"
           onClick={() => setShowRechargeModal(false)}
-          className="w-7 h-7 rounded-full bg-white/5 hover:bg-[#ccff00] text-zinc-400 hover:text-black flex items-center justify-center cursor-pointer transition-all font-bold"
-          aria-label="Close recharge modal"
         >
-          &times;
-        </button>
-      </div>
+          <div
+            className="bg-[#12131a] border border-[#ccff00]/40 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl relative text-white my-auto max-h-[90vh] overflow-y-auto font-sans"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-between items-center border-b border-white/10 pb-3 sticky top-0 bg-[#12131a] z-10">
+              <h2 className="text-xs sm:text-sm font-black font-orbitron text-[#ccff00] uppercase tracking-wider flex items-center gap-1.5">
+                <Wallet className="w-4 h-4 text-[#ccff00]" /> ADD MONEY ⚡
+              </h2>
 
-      <div className="flex items-center justify-between flex-wrap gap-2 bg-[#181922] p-3 rounded-2xl border border-white/10 font-mono text-[12px] uppercase font-bold">
-        <span className="text-zinc-300">
-          Balance:{' '}
-          <strong className="text-white">
-            ₹{profileLoading && redeemableDiamonds === 0 ? '-' : redeemableDiamonds}
-          </strong>
-        </span>
-        <span className="text-[#ccff00]">
-          After Purchase:{' '}
-          <strong>
-            ₹
-            {profileLoading && redeemableDiamonds === 0
-              ? '-'
-              : roundMoney(redeemableDiamonds + selectedPack.diamonds)}
-          </strong>
-        </span>
-      </div>
-
-<div className="space-y-3">
-        <label className="block text-xs font-mono uppercase tracking-wider text-zinc-300 font-bold">
-          Select Recharge Amount:
-        </label>
-        <div className="grid grid-cols-1 gap-2.5">
-          {DIAMOND_PACKS.map((pack, idx) => {
-            const isSelected =
-              selectedPack?.price === pack.price &&
-              selectedPack?.diamonds === pack.diamonds;
-
-            return (
-              <div
-                key={pack.id ?? `${pack.price}-${pack.diamonds}-${idx}`}
-                role="button"
-                tabIndex={0}
-                aria-pressed={isSelected}
-                onClick={() => setSelectedPack(pack)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setSelectedPack(pack);
-                  }
-                }}
-                className={`p-3.5 rounded-xl border cursor-pointer transition-all flex items-center justify-between gap-3 ${
-                  isSelected
-                    ? 'bg-[#ccff00]/20 border-2 border-[#ccff00] shadow-[0_0_20px_rgba(204,255,0,0.35)] ring-1 ring-[#ccff00]/50'
-                    : 'bg-[#181922] border-white/10 hover:border-white/30 hover:bg-[#1e202b]'
-                }`}
+              <button
+                type="button"
+                onClick={() => setShowRechargeModal(false)}
+                className="w-7 h-7 rounded-full bg-white/5 hover:bg-[#ccff00] text-zinc-400 hover:text-black flex items-center justify-center cursor-pointer transition-all font-bold"
+                aria-label="Close recharge modal"
               >
-                <div className="flex items-center gap-3">
-                  <span
-                    className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
-                      isSelected
-                        ? 'border-[#ccff00] bg-[#ccff00]'
-                        : 'border-zinc-500 bg-transparent'
-                    }`}
-                  >
-                    {isSelected && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-black" />
-                    )}
-                  </span>
+                &times;
+              </button>
+            </div>
 
-                  <div>
-                    <div className="text-xs font-black font-orbitron text-[#ccff00] flex items-center gap-1.5">
-                      <Wallet className="w-3.5 h-3.5 text-[#ccff00]" />
-                      <span>₹{pack.diamonds} Rupees</span>
-                      {isSelected && (
-                        <span className="ml-1 px-1.5 py-0.5 text-[9px] font-mono font-black uppercase rounded bg-[#ccff00] text-black">
-                          SELECTED
+            <div className="flex items-center justify-between flex-wrap gap-2 bg-[#181922] p-3 rounded-2xl border border-white/10 font-mono text-[12px] uppercase font-bold">
+              <span className="text-zinc-300">
+                Balance:{' '}
+                <strong className="text-white">
+                  ₹{profileLoading && redeemableDiamonds === 0 ? '-' : redeemableDiamonds}
+                </strong>
+              </span>
+              <span className="text-[#ccff00]">
+                After Purchase:{' '}
+                <strong>
+                  ₹
+                  {profileLoading && redeemableDiamonds === 0
+                    ? '-'
+                    : roundMoney(redeemableDiamonds + selectedPack.diamonds)}
+                </strong>
+              </span>
+            </div>
+
+            <div className="space-y-3">
+              <label className="block text-xs font-mono uppercase tracking-wider text-zinc-300 font-bold">
+                Select Recharge Amount:
+              </label>
+              <div className="grid grid-cols-1 gap-2.5">
+                {DIAMOND_PACKS.map((pack, idx) => {
+                  const isSelected =
+                    selectedPack?.price === pack.price &&
+                    selectedPack?.diamonds === pack.diamonds;
+
+                  return (
+                    <div
+                      key={pack.id ?? `${pack.price}-${pack.diamonds}-${idx}`}
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={isSelected}
+                      onClick={() => setSelectedPack(pack)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedPack(pack);
+                        }
+                      }}
+                      className={`p-3.5 rounded-xl border cursor-pointer transition-all flex items-center justify-between gap-3 ${isSelected
+                        ? 'bg-[#ccff00]/20 border-2 border-[#ccff00] shadow-[0_0_20px_rgba(204,255,0,0.35)] ring-1 ring-[#ccff00]/50'
+                        : 'bg-[#181922] border-white/10 hover:border-white/30 hover:bg-[#1e202b]'
+                        }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${isSelected
+                            ? 'border-[#ccff00] bg-[#ccff00]'
+                            : 'border-zinc-500 bg-transparent'
+                            }`}
+                        >
+                          {isSelected && (
+                            <span className="w-1.5 h-1.5 rounded-full bg-black" />
+                          )}
                         </span>
-                      )}
-                    </div>
-                    <div className="text-[10px] text-zinc-400 font-mono mt-0.5">
-                      {pack.label}
-                    </div>
-                  </div>
-                </div>
 
-                <div className="text-right">
-                  <div
-                    className={`text-xs font-black font-mono ${
-                      isSelected ? 'text-[#ccff00]' : 'text-emerald-400'
-                    }`}
-                  >
-                    ₹{pack.price}
-                  </div>
-                </div>
+                        <div>
+                          <div className="text-xs font-black font-orbitron text-[#ccff00] flex items-center gap-1.5">
+                            <Wallet className="w-3.5 h-3.5 text-[#ccff00]" />
+                            <span>₹{pack.diamonds} Rupees</span>
+                            {isSelected && (
+                              <span className="ml-1 px-1.5 py-0.5 text-[9px] font-mono font-black uppercase rounded bg-[#ccff00] text-black">
+                                SELECTED
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[10px] text-zinc-400 font-mono mt-0.5">
+                            {pack.label}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="text-right">
+                        <div
+                          className={`text-xs font-black font-mono ${isSelected ? 'text-[#ccff00]' : 'text-emerald-400'
+                            }`}
+                        >
+                          ₹{pack.price}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-            );
-          })}
-        </div>
-      </div>
+            </div>
 
-      <div className="p-3 rounded-xl bg-[#181922] border border-white/10 space-y-2 text-xs font-mono shadow-md">
-        <div className="flex justify-between items-center text-zinc-300">
-          <span className="text-zinc-400">Pack Base Amount:</span>
-          <span className="text-white font-bold">₹{selectedPack.price}</span>
-        </div>
+            <div className="p-3 rounded-xl bg-[#181922] border border-white/10 space-y-2 text-xs font-mono shadow-md">
+              <div className="flex justify-between items-center text-zinc-300">
+                <span className="text-zinc-400">Pack Base Amount:</span>
+                <span className="text-white font-bold">₹{selectedPack.price}</span>
+              </div>
 
-        <div className="flex justify-between items-center text-zinc-300">
-          <div className="flex items-center gap-1.5">
-            <span className="text-zinc-400">Platform / Convenience Fee:</span>
-            <span className="text-[10px] text-[#ccff00] bg-[#ccff00]/10 px-1.5 py-0.5 rounded font-bold">
-              ₹10
-            </span>
+              <div className="flex justify-between items-center text-zinc-300">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-zinc-400">Platform / Convenience Fee:</span>
+                  <span className="text-[10px] text-[#ccff00] bg-[#ccff00]/10 px-1.5 py-0.5 rounded font-bold">
+                    ₹10
+                  </span>
+                </div>
+                <span className="text-white font-bold">₹10</span>
+              </div>
+
+              <div className="border-t border-white/10 pt-2 flex justify-between items-center text-sm font-bold font-orbitron text-[#ccff00]">
+                <span>Total Amount:</span>
+                <span>₹{selectedPack.price + 10}</span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                const razorpayKeyId = import.meta.env.VITE_RAZORPAY_KEY_ID;
+                if (!razorpayKeyId) {
+                  showToast('Razorpay Key ID missing in environment configuration.', 'error', 'Config Error');
+                  return;
+                }
+
+                if (!window.Razorpay) {
+                  showToast('Razorpay SDK failed to load.', 'error', 'Error');
+                  return;
+                }
+
+                const finalTotal = selectedPack.price + 10;
+                setRechargeLoading(true);
+
+                const options = {
+                  key: razorpayKeyId,
+                  amount: Math.round(finalTotal * 100),
+                  currency: 'INR',
+                  name: "Stranger's Gaming Cafe",
+                  description: `Wallet Recharge - ₹${selectedPack.diamonds}`,
+                  image: '/favicon.ico',
+                  notes: {
+                    type: 'diamond_recharge',
+                    userId: String(userId || ''),
+                    customerName: String(name || 'Gamer'),
+                    phone: String(phone || ''),
+                    diamonds: String(selectedPack.diamonds),
+                    baseAmount: String(selectedPack.price),
+                  },
+                  handler: async function (response) {
+                    try {
+                      const newDiamondsTotal = roundMoney(redeemableDiamonds + selectedPack.diamonds);
+                      const nowIso = new Date().toISOString();
+
+                      await addDoc(collection(db, 'diamond_recharges'), {
+                        user_id: userId,
+                        email: userEmail,
+                        customer_name: name || 'Gamer',
+                        phone: phone || '',
+                        amount: finalTotal,
+                        base_amount: selectedPack.price,
+                        platform_fee: 10,
+                        diamonds: selectedPack.diamonds,
+                        utr: response.razorpay_payment_id,
+                        status: 'APPROVED',
+                        createdAt: new Date(),
+                        created_at: nowIso,
+                      });
+
+                      if (userId) {
+                        const userRef = doc(db, 'profiles', userId);
+                        await updateDoc(userRef, {
+                          redeemable_diamonds: newDiamondsTotal,
+                          updated_at: nowIso,
+                        });
+                      }
+
+                      setRedeemableDiamonds(newDiamondsTotal);
+                      setSafeStorage('cached_redeemable_diamonds', newDiamondsTotal);
+
+                      showToast(
+                        `🎉 Success! ₹${selectedPack.diamonds} added to your wallet!`,
+                        'success',
+                        'Recharge Successful'
+                      );
+                      setShowRechargeModal(false);
+                      fetchUserData(userEmail, userId, phone);
+                    } catch (err) {
+                      console.error('Recharge save error:', err);
+                      showToast(
+                        'Payment successful but failed to update balance. Contact cafe support.',
+                        'error',
+                        'Error'
+                      );
+                    } finally {
+                      setRechargeLoading(false);
+                    }
+                  },
+                  prefill: {
+                    name: name || '',
+                    email: userEmail || '',
+                    contact: phone || '',
+                  },
+                  theme: {
+                    color: '#ccff00',
+                    backdrop_color: 'rgba(10, 10, 12, 0.9)',
+                  },
+                  modal: {
+                    escape: true,
+                    backdropclose: false,
+                    animation: true,
+                    handleback: true,
+                    ondismiss: function () {
+                      setRechargeLoading(false);
+                    },
+                  },
+                };
+
+                try {
+                  const rzp = new window.Razorpay(options);
+                  rzp.open();
+                } catch (err) {
+                  console.error('Razorpay open error:', err);
+                  showToast('Failed to open Razorpay checkout.', 'error', 'Payment Error');
+                  setRechargeLoading(false);
+                }
+              }}
+              disabled={rechargeLoading}
+              className="w-full py-3.5 bg-[#ccff00] hover:bg-[#b8e600] text-black font-black font-orbitron text-xs uppercase tracking-widest rounded-xl transition-all cursor-pointer shadow-[0_0_15px_rgba(204,255,0,0.3)] active:scale-95 disabled:opacity-50"
+            >
+              {rechargeLoading ? 'PROCESSING...' : `PAY ₹${selectedPack.price + 10} VIA RAZORPAY 💳`}
+            </button>
           </div>
-          <span className="text-white font-bold">₹10</span>
         </div>
+      )}
 
-        <div className="border-t border-white/10 pt-2 flex justify-between items-center text-sm font-bold font-orbitron text-[#ccff00]">
-          <span>Total Amount:</span>
-          <span>₹{selectedPack.price + 10}</span>
-        </div>
-      </div>
+      {/* PAY TO CAFE MODAL */}
+      {showCafePayModal && (() => {
+        const PLATFORM_FEE = 10;
+        const base = roundMoney(cafePayAmount);
+        const currentWallet = roundMoney(redeemableDiamonds);
+        const isRazorpaySelected = cafePayMethod === 'razorpay';
+        const isWalletSelected = cafePayMethod === 'diamonds';
 
-      <button
-        type="button"
-        onClick={() => {
+        const feeCharged = isRazorpaySelected ? PLATFORM_FEE : 0;
+        const finalTotal = base > 0 ? roundMoney(base + feeCharged) : 0;
+        const remainingWalletAfterPay = roundMoney(Math.max(0, currentWallet - finalTotal));
+        const hasEnoughWalletBalance = currentWallet >= finalTotal;
+        const earnedLeaguePoints = Math.floor(base / 10);
+
+        const handleCafeDirectPayment = async () => {
+          if (base <= 0) {
+            showToast('Please enter a valid payment amount.', 'error', 'Invalid Amount');
+            return;
+          }
+
+          if (!isRazorpaySelected && !isWalletSelected) {
+            showToast('Please select a payment method first.', 'error', 'Select Method');
+            return;
+          }
+
+          if (isWalletSelected && !hasEnoughWalletBalance) {
+            showToast(
+              `Insufficient wallet balance! You have ₹${currentWallet}, need ₹${finalTotal}.`,
+              'error',
+              'Low Wallet Balance'
+            );
+            return;
+          }
+
+          const saveCafePaymentRecord = async ({
+            paymentId,
+            paymentMethod,
+            paidTotal,
+            chargedFee,
+            walletBefore,
+            walletDeducted,
+            walletAfter,
+            pointsEarned,
+          }) => {
+            const nowDate = new Date();
+            const nowIso = nowDate.toISOString();
+            const paidTimeLabel = nowDate.toLocaleTimeString('en-IN', {
+              hour: '2-digit',
+              minute: '2-digit',
+              hour12: true,
+            });
+
+            await addDoc(collection(db, 'cafe_direct_payments'), {
+              user_id: userId || '',
+              email: userEmail || '',
+              customer_name: name || 'Gamer',
+              phone: phone || '',
+              amount: paidTotal,
+              base_amount: base,
+              platform_fee: chargedFee,
+              payment_method: paymentMethod,
+              cashback_diamonds: 0,
+              wallet_before: walletBefore,
+              wallet_deducted: walletDeducted,
+              wallet_remaining: walletAfter,
+              league_points: pointsEarned,
+              payment_id: paymentId,
+              utr: paymentId,
+              status: 'SUCCESS',
+              paid_at_time: paidTimeLabel,
+              createdAt: nowDate,
+              created_at: nowIso,
+            });
+
+            const updatedPoints = gamerPoints + pointsEarned;
+
+            if (userId) {
+              const userRef = doc(db, 'profiles', userId);
+              await updateDoc(userRef, {
+                redeemable_diamonds: walletAfter,
+                gamer_points: updatedPoints,
+                updated_at: nowIso,
+              });
+            }
+
+            setRedeemableDiamonds(walletAfter);
+            setGamerPoints(updatedPoints);
+            setSafeStorage('cached_redeemable_diamonds', walletAfter);
+            setSafeStorage('cached_gamer_points', updatedPoints);
+
+            if (paymentMethod === 'diamonds') {
+              showToast(
+                `🎉 Paid ₹${paidTotal} via Wallet at ${paidTimeLabel}! ID: ${paymentId} • Balance: ₹${walletBefore} - ₹${walletDeducted} = ₹${walletAfter} • +${pointsEarned} Pts`,
+                'success',
+                'Payment Completed'
+              );
+            } else {
+              showToast(
+                `🎉 Payment Completed at ${paidTimeLabel}! ID: ${paymentId} • +${pointsEarned} Pts`,
+                'success',
+                'Payment Completed'
+              );
+            }
+
+            setShowCafePayModal(false);
+            setCafePayAmount('');
+            fetchUserData(userEmail, userId, phone);
+          };
+
+          if (isWalletSelected) {
+            setCafePayLoading(true);
+            try {
+              const diamondTxId = `WALLET:${currentWallet}-${finalTotal}=${remainingWalletAfterPay}`;
+              await saveCafePaymentRecord({
+                paymentId: diamondTxId,
+                paymentMethod: 'diamonds',
+                paidTotal: finalTotal,
+                chargedFee: 0,
+                walletBefore: currentWallet,
+                walletDeducted: finalTotal,
+                walletAfter: remainingWalletAfterPay,
+                pointsEarned: earnedLeaguePoints,
+              });
+            } catch (err) {
+              console.error('Cafe wallet payment error:', err);
+              showToast('Failed to process wallet payment. Please try again.', 'error', 'Error');
+            } finally {
+              setCafePayLoading(false);
+            }
+            return;
+          }
+
           const razorpayKeyId = import.meta.env.VITE_RAZORPAY_KEY_ID;
           if (!razorpayKeyId) {
             showToast('Razorpay Key ID missing in environment configuration.', 'error', 'Config Error');
@@ -1582,71 +1867,43 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
             return;
           }
 
-          const finalTotal = selectedPack.price + 10;
-          setRechargeLoading(true);
+          setCafePayLoading(true);
 
           const options = {
             key: razorpayKeyId,
             amount: Math.round(finalTotal * 100),
             currency: 'INR',
             name: "Stranger's Gaming Cafe",
-            description: `Wallet Recharge - ₹${selectedPack.diamonds}`,
+            description: 'Direct Cafe Payment',
             image: '/favicon.ico',
             notes: {
-              type: 'diamond_recharge',
+              type: 'cafe_direct_payment',
               userId: String(userId || ''),
               customerName: String(name || 'Gamer'),
               phone: String(phone || ''),
-              diamonds: String(selectedPack.diamonds),
-              baseAmount: String(selectedPack.price),
+              email: String(userEmail || ''),
+              baseAmount: String(base),
+              platformFee: String(PLATFORM_FEE),
+              cashbackDiamonds: '0',
+              leaguePoints: String(earnedLeaguePoints),
             },
             handler: async function (response) {
               try {
-                const newDiamondsTotal = roundMoney(redeemableDiamonds + selectedPack.diamonds);
-                const nowIso = new Date().toISOString();
-
-                await addDoc(collection(db, 'diamond_recharges'), {
-                  user_id: userId,
-                  email: userEmail,
-                  customer_name: name || 'Gamer',
-                  phone: phone || '',
-                  amount: finalTotal,
-                  base_amount: selectedPack.price,
-                  platform_fee: 10,
-                  diamonds: selectedPack.diamonds,
-                  utr: response.razorpay_payment_id,
-                  status: 'APPROVED',
-                  createdAt: new Date(),
-                  created_at: nowIso,
+                await saveCafePaymentRecord({
+                  paymentId: response.razorpay_payment_id,
+                  paymentMethod: 'razorpay',
+                  paidTotal: finalTotal,
+                  chargedFee: PLATFORM_FEE,
+                  walletBefore: currentWallet,
+                  walletDeducted: 0,
+                  walletAfter: currentWallet,
+                  pointsEarned: earnedLeaguePoints,
                 });
-
-                if (userId) {
-                  const userRef = doc(db, 'profiles', userId);
-                  await updateDoc(userRef, {
-                    redeemable_diamonds: newDiamondsTotal,
-                    updated_at: nowIso,
-                  });
-                }
-
-                setRedeemableDiamonds(newDiamondsTotal);
-                setSafeStorage('cached_redeemable_diamonds', newDiamondsTotal);
-
-                showToast(
-                  `🎉 Success! ₹${selectedPack.diamonds} added to your wallet!`,
-                  'success',
-                  'Recharge Successful'
-                );
-                setShowRechargeModal(false);
-                fetchUserData(userEmail, userId, phone);
               } catch (err) {
-                console.error('Recharge save error:', err);
-                showToast(
-                  'Payment successful but failed to update balance. Contact cafe support.',
-                  'error',
-                  'Error'
-                );
+                console.error('Cafe payment record error:', err);
+                showToast('Payment successful but failed to update points. Contact support.', 'error', 'Error');
               } finally {
-                setRechargeLoading(false);
+                setCafePayLoading(false);
               }
             },
             prefill: {
@@ -1664,7 +1921,7 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
               animation: true,
               handleback: true,
               ondismiss: function () {
-                setRechargeLoading(false);
+                setCafePayLoading(false);
               },
             },
           };
@@ -1675,184 +1932,110 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
           } catch (err) {
             console.error('Razorpay open error:', err);
             showToast('Failed to open Razorpay checkout.', 'error', 'Payment Error');
-            setRechargeLoading(false);
+            setCafePayLoading(false);
           }
-        }}
-        disabled={rechargeLoading}
-        className="w-full py-3.5 bg-[#ccff00] hover:bg-[#b8e600] text-black font-black font-orbitron text-xs uppercase tracking-widest rounded-xl transition-all cursor-pointer shadow-[0_0_15px_rgba(204,255,0,0.3)] active:scale-95 disabled:opacity-50"
-      >
-        {rechargeLoading ? 'PROCESSING...' : `PAY ₹${selectedPack.price + 10} VIA RAZORPAY 💳`}
-      </button>
-    </div>
-  </div>
-)}
+        };
 
-      {/* PAY TO CAFE MODAL (RAZORPAY) */}
-      {showCafePayModal && (
-        <div className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center p-3 z-[9999] overflow-y-auto" onClick={() => setShowCafePayModal(false)}>
-          <div className="bg-[#12131a] border border-emerald-500/50 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl relative text-white my-auto max-h-[90vh] overflow-y-auto font-sans" onClick={(e) => e.stopPropagation()}>
-            <div className="flex justify-between items-center border-b border-white/10 pb-3 sticky top-0 bg-[#12131a] z-10">
-              <h2 className="text-xs sm:text-sm font-black font-orbitron text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
-                <CreditCard className="w-4 h-4 text-emerald-400 animate-pulse" /> PAY TO CAFE COUNTER
-              </h2>
-              <button onClick={() => setShowCafePayModal(false)} className="w-7 h-7 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-white cursor-pointer">&times;</button>
-            </div>
+        return (
+          <div
+            className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center p-3 z-[9999] overflow-y-auto"
+            onClick={() => setShowCafePayModal(false)}
+          >
+            <div
+              className="bg-[#12131a] border border-emerald-500/50 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl relative text-white my-auto max-h-[90vh] overflow-y-auto font-sans"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex justify-between items-center border-b border-white/10 pb-3 sticky top-0 bg-[#12131a] z-10">
+                <h2 className="text-xs sm:text-sm font-black font-orbitron text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+                  <CreditCard className="w-4 h-4 text-emerald-400 animate-pulse" /> PAY TO CAFE COUNTER
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setShowCafePayModal(false)}
+                  className="w-7 h-7 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-white cursor-pointer"
+                >
+                  &times;
+                </button>
+              </div>
 
-            <div className="bg-[#181922] p-4 rounded-xl border border-emerald-500/30 text-center space-y-2">
-              <p className="text-xs text-zinc-300 font-mono">Pay Your Bill Directly at the Cafe Counter</p>
-              <div className="text-sm font-black font-orbitron text-[#ccff00]">💰 5% Cashback In Wallet</div>
-            </div>
+              <div>
+                <label className="block text-xs font-mono uppercase tracking-wider text-zinc-300 font-bold mb-1.5">
+                  Enter Bill / Payment Amount (₹) *
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  placeholder="e.g. 500"
+                  value={cafePayAmount}
+                  onChange={(e) => setCafePayAmount(e.target.value)}
+                  className="w-full p-3.5 rounded-xl bg-[#0a0a0c] border border-white/20 text-white font-mono text-sm focus:outline-none focus:border-emerald-400 font-bold tracking-wider"
+                />
+              </div>
 
-            <div>
-              <label className="block text-xs font-mono uppercase tracking-wider text-zinc-300 font-bold mb-1.5">Enter Bill / Payment Amount (₹) *</label>
-              <input
-                type="number"
-                placeholder="e.g. 500"
-                value={cafePayAmount}
-                onChange={(e) => setCafePayAmount(e.target.value)}
-                className="w-full p-3.5 rounded-xl bg-[#0a0a0c] border border-white/20 text-white font-mono text-sm focus:outline-none focus:border-emerald-400 font-bold tracking-wider"
-              />
-            </div>
+              <div className="space-y-2">
+                <label className="block text-xs font-mono uppercase tracking-wider text-[#ccff00] font-bold">
+                  Choose Payment Method:
+                </label>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setCafePayMethod('razorpay')}
+                    className={`p-3 rounded-xl border text-center transition-all cursor-pointer font-mono ${isRazorpaySelected
+                        ? 'bg-emerald-500/15 border-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.25)]'
+                        : 'bg-[#181922] border-white/10 hover:border-white/30'
+                      }`}
+                  >
+                    <div className="text-xs font-black font-orbitron text-emerald-300">💳 RAZORPAY</div>
+                  </button>
 
-            {cafePayAmount && Number(cafePayAmount) > 0 && (
-              <div className="p-3 rounded-xl bg-[#181922] border border-white/10 space-y-2 text-xs font-mono shadow-md">
-                <div className="flex justify-between items-center text-zinc-300">
-                  <span className="text-zinc-400">Base Amount:</span>
-                  <span className="text-white font-bold">₹{Number(cafePayAmount)}</span>
-                </div>
-
-                <div className="flex justify-between items-center text-zinc-300">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-zinc-400">Platform / Convenience Fee:</span>
-                    <span className="text-[10px] text-[#ccff00] bg-[#ccff00]/10 px-1.5 py-0.5 rounded font-bold">₹10</span>
-                  </div>
-                  <span className="text-white font-bold">₹10</span>
-                </div>
-
-                <div className="flex justify-between items-center text-emerald-300">
-                  <span>5% Cashback Earned:</span>
-                  <span className="font-bold">+₹{calcFivePercentCashback(cafePayAmount)}</span>
-                </div>
-
-                <div className="border-t border-white/10 pt-2 flex justify-between items-center text-sm font-bold font-orbitron text-[#ccff00]">
-                  <span>Total Amount:</span>
-                  <span>₹{Number(cafePayAmount) + 10}</span>
+                  <button
+                    type="button"
+                    onClick={() => setCafePayMethod('diamonds')}
+                    className={`p-3 rounded-xl border text-center transition-all cursor-pointer font-mono ${isWalletSelected
+                        ? 'bg-[#ccff00]/15 border-[#ccff00] shadow-[0_0_15px_rgba(204,255,0,0.25)]'
+                        : 'bg-[#181922] border-white/10 hover:border-white/30'
+                      }`}
+                  >
+                    <div className="text-xs font-black font-orbitron text-[#ccff00]">💎 WALLET</div>
+                  </button>
                 </div>
               </div>
-            )}
 
-            <button
-              onClick={() => {
-                const base = Number(cafePayAmount) || 0;
-                const finalTotal = base + 10;
-                if (base <= 0) {
-                  showToast('Please enter a valid payment amount.', 'error', 'Invalid Amount');
-                  return;
+              {isRazorpaySelected && (
+                <p className="text-xs font-mono text-amber-300 text-center">
+                  ₹10 platform charge applicable.
+                </p>
+              )}
+
+              {base > 0 && isWalletSelected && !hasEnoughWalletBalance && (
+                <p className="text-[11px] text-red-400 font-mono font-bold text-center">
+                  Insufficient wallet balance for this payment.
+                </p>
+              )}
+
+              <button
+                type="button"
+                disabled={
+                  cafePayLoading ||
+                  base <= 0 ||
+                  (isWalletSelected && !hasEnoughWalletBalance)
                 }
-
-                setCafePayLoading(true);
-                const cashbackDiamonds = calcFivePercentCashback(base);
-                const earnedLeaguePoints = Math.floor(base / 10);
-
-                const options = {
-                  key: import.meta.env.VITE_RAZORPAY_KEY_ID,
-                  amount: finalTotal * 100,
-                  currency: "INR",
-                  name: "Stranger's Gaming Cafe",
-                  description: `Direct Cafe Payment (Earn ₹${cashbackDiamonds} Cashback)`,
-                  image: "/favicon.ico",
-                  notes: {
-                    type: 'cafe_direct_payment',
-                    userId: String(userId || ''),
-                    customerName: String(name || 'Gamer'),
-                    phone: String(phone || ''),
-                    baseAmount: String(base),
-                    cashbackDiamonds: String(cashbackDiamonds),
-                    leaguePoints: String(earnedLeaguePoints),
-                  },
-                  handler: async function (response) {
-                    try {
-                      await addDoc(collection(db, 'cafe_direct_payments'), {
-                        user_id: userId,
-                        email: userEmail,
-                        customer_name: name || 'Gamer',
-                        phone: phone || '',
-                        amount: finalTotal,
-                        base_amount: base,
-                        platform_fee: 10,
-                        cashback_diamonds: cashbackDiamonds,
-                        league_points: earnedLeaguePoints,
-                        payment_id: response.razorpay_payment_id,
-                        utr: response.razorpay_payment_id,
-                        status: 'SUCCESS',
-                        createdAt: new Date(),
-                        created_at: new Date().toISOString()
-                      });
-
-                      const newDiamondsTotal = roundMoney(redeemableDiamonds + cashbackDiamonds);
-                      const newGamerPoints = gamerPoints + earnedLeaguePoints;
-
-                      if (userId) {
-                        const userRef = doc(db, 'profiles', userId);
-                        await updateDoc(userRef, {
-                          redeemable_diamonds: newDiamondsTotal,
-                          gamer_points: newGamerPoints,
-                          updated_at: new Date().toISOString()
-                        });
-                      }
-
-                      setRedeemableDiamonds(newDiamondsTotal);
-                      setGamerPoints(newGamerPoints);
-                      setSafeStorage('cached_redeemable_diamonds', newDiamondsTotal);
-                      setSafeStorage('cached_gamer_points', newGamerPoints);
-
-                      showToast(`🎉 Payment Successful! Earned ₹${cashbackDiamonds} Wallet Cashback & 🪙 ${earnedLeaguePoints} League Pts!`, 'success', 'Cafe Payment Success');
-                      setShowCafePayModal(false);
-                      setCafePayAmount('');
-                      fetchUserData(userEmail, userId, phone);
-                    } catch (err) {
-                      console.error('Cafe payment record error:', err);
-                      showToast('Payment successful but failed to credit cashback. Contact support.', 'error', 'Error');
-                    } finally {
-                      setCafePayLoading(false);
-                    }
-                  },
-                  prefill: {
-                    name: name || '',
-                    email: userEmail || '',
-                    contact: phone || '',
-                  },
-                  theme: {
-                    color: "#ccff00",
-                    backdrop_color: "rgba(10, 10, 12, 0.9)"
-                  },
-                  modal: {
-                    escape: true,
-                    backdropclose: false,
-                    animation: true,
-                    handleback: true,
-                    ondismiss: function () {
-                      setCafePayLoading(false);
-                    }
-                  }
-                };
-
-                if (window.Razorpay) {
-                  const rzp = new window.Razorpay(options);
-                  rzp.open();
-                } else {
-                  showToast('Razorpay SDK failed to load.', 'error', 'Error');
-                  setCafePayLoading(false);
-                }
-              }}
-              disabled={cafePayLoading || !cafePayAmount || Number(cafePayAmount) <= 0}
-              className="w-full py-3.5 bg-emerald-500 hover:bg-emerald-400 text-black font-black font-orbitron text-xs uppercase tracking-widest rounded-xl transition-all cursor-pointer shadow-[0_0_15px_rgba(16,185,129,0.4)] disabled:opacity-50"
-            >
-              {cafePayLoading ? 'PROCESSING...' : `PAY ₹${(Number(cafePayAmount) || 0) + 10} VIA RAZORPAY`}
-            </button>
+                onClick={handleCafeDirectPayment}
+                className={`w-full py-3.5 font-black font-orbitron text-xs uppercase tracking-widest rounded-xl transition-all cursor-pointer active:scale-95 disabled:opacity-50 ${isWalletSelected
+                    ? 'bg-[#ccff00] hover:bg-[#b8e600] text-black shadow-[0_0_15px_rgba(204,255,0,0.3)]'
+                    : 'bg-emerald-500 hover:bg-emerald-400 text-black shadow-[0_0_15px_rgba(16,185,129,0.4)]'
+                  }`}
+              >
+                {cafePayLoading
+                  ? 'PROCESSING...'
+                  : base > 0
+                    ? `PAY ₹${finalTotal}`
+                    : 'PAY NOW'}
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {selectedRecord && (
         <div className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 z-50" onClick={() => setSelectedRecord(null)}>
@@ -1956,7 +2139,16 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
                 </div>
                 <div className="flex justify-between border-b border-white/5 pb-1.5">
                   <span className="text-zinc-400">Date:</span>
-                  <span className="text-purple-300">{formatDateString(selectedRecord.data.bookingDate || selectedRecord.data.date || selectedRecord.data.created_at)}</span>
+                  <span className="text-purple-300">
+                    {formatDateString(selectedRecord.data.createdAt || selectedRecord.data.created_at || selectedRecord.data.date)}
+                  </span>
+                </div>
+                <div className="flex justify-between border-b border-white/5 pb-1.5">
+                  <span className="text-zinc-400">Time:</span>
+                  <span className="text-cyan-300">
+                    {selectedRecord.data.paid_at_time ||
+                      formatDateTimeString(selectedRecord.data.createdAt || selectedRecord.data.created_at || selectedRecord.data.date)}
+                  </span>
                 </div>
                 <div className="flex justify-between border-b border-white/5 pb-1.5">
                   <span className="text-zinc-400">Customer:</span>

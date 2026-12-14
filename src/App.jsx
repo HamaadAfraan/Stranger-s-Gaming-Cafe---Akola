@@ -180,10 +180,11 @@ export default function App() {
           <section id="location" className="w-full">
             <Location />
           </section>
+          <AppDownloadSection />
         </main>
       )}
 
-      <AppDownloadSection />
+      
       <Footer />
 
       <BookingModal
