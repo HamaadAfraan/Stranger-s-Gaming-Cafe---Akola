@@ -132,10 +132,10 @@ const BookingAvailability = ({
 
   const getDates = () => {
     const chronoDates = [];
-    // Aaj (12 Nov) se lekar 18 Nov tak total 7 din (12, 13, 14, 15, 16, 17, 18) dikhane ke liye
+    const baseDate = new Date();
     for (let i = 0; i < 7; i++) {
-      const d = new Date();
-      d.setDate(d.getDate() + i);
+      const d = new Date(baseDate);
+      d.setDate(baseDate.getDate() + i);
       const year = d.getFullYear();
       const month = String(d.getMonth() + 1).padStart(2, '0');
       const day = String(d.getDate()).padStart(2, '0');

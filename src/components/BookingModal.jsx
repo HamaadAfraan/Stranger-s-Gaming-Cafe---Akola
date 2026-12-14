@@ -4,14 +4,12 @@ import BookingAvailability from './Booking/BookingAvailability';
 import BookingPayment from './Booking/BookingPayment';
 import { auth, db } from '../firebase';
 import {
-  collection,
-  addDoc,
+  setDoc,
   doc,
   getDoc,
   updateDoc,
   serverTimestamp
 } from 'firebase/firestore';
-
 
 const getTodayDateString = () => {
   const d = new Date();
@@ -194,17 +192,7 @@ export const BookingModal = ({
   bookedSlots = [],
   onBookingCreated,
 }) => {
-
-  const currentUser = auth.currentUser;
-
-  if (isOpen && !currentUser) {
-    onClose();
-    window.dispatchEvent(new CustomEvent('open-login-modal'));
-    return null;
-  }
-
-  if (!isOpen) return null;
-
+  // Saare hooks hamesha top-level par hone chahiye
   const [bookingDate, setBookingDate] = useState(getTodayDateString());
   const [selectedCategory, setSelectedCategory] = useState('PS5');
   const [selectedScreen, setSelectedScreen] = useState('55" VIP');
@@ -235,63 +223,112 @@ export const BookingModal = ({
     return now.getHours() * 60 + now.getMinutes();
   });
 
+  // Agar page reload ho gaya ho to pending booking recover karein
   useEffect(() => {
-    const checkAuthAndFetchData = async () => {
-      if (isOpen) {
-        try {
-          const currentUser = auth.currentUser;
+    const recoverPendingBooking = async () => {
+      try {
+        const rawPending = localStorage.getItem('pending_rzp_booking');
+        if (!rawPending) return;
 
-          if (!currentUser) {
-            onClose();
-            window.dispatchEvent(new CustomEvent('open-login-modal'));
-            return;
-          }
+        const pendingData = JSON.parse(rawPending);
+        if (!pendingData?.id) return;
 
-          const userId = currentUser.uid;
-          try {
-            const docRef = doc(db, 'profiles', userId);
-            const docSnap = await getDoc(docRef);
+        const bookingRef = doc(db, 'bookings', pendingData.id);
+        const existingSnap = await getDoc(bookingRef);
 
-            if (docSnap.exists()) {
-              const data = docSnap.data();
-              setFormData((prev) => ({
-                ...prev,
-                name: data.name || currentUser.displayName || '',
-                phone: data.phone || currentUser.phoneNumber || '',
-              }));
-              setUserGamerPoints(parseInt(data.gamer_points, 10) || 0);
-              setUserRedeemableDiamonds(parseFloat(data.redeemable_diamonds) || 0);
-            } else {
-              setFormData((prev) => ({
-                ...prev,
-                name: currentUser.displayName || '',
-                phone: currentUser.phoneNumber || '',
-              }));
+        if (!existingSnap.exists()) {
+          await setDoc(
+            bookingRef,
+            {
+              ...pendingData,
+              utr: pendingData.utr || 'RECOVERED_AFTER_RELOAD',
+              createdAt: serverTimestamp(),
+            },
+            { merge: true }
+          );
+
+          if (pendingData.user_id) {
+            const profileRef = doc(db, 'profiles', pendingData.user_id);
+            const profileSnap = await getDoc(profileRef);
+            if (profileSnap.exists()) {
+              const pData = profileSnap.data();
+              const roundAmt = (val) => Math.round((Number(val) || 0) * 100) / 100;
+              const currPoints = parseInt(pData.gamer_points, 10) || 0;
+              const currDiamonds = parseFloat(pData.redeemable_diamonds) || 0;
+              const priceNum = Number(pendingData.price) || 0;
+
+              await updateDoc(profileRef, {
+                gamer_points: currPoints + Math.floor(priceNum / 10),
+                redeemable_diamonds: roundAmt(currDiamonds + priceNum * 0.05),
+                updated_at: new Date().toISOString(),
+              });
             }
-          } catch (profileError) {
-            console.warn("Firestore profile fetch error:", profileError);
           }
-        } catch (authError) {
-          console.warn("Auth session error:", authError);
+
+          if (typeof onBookingCreated === 'function') {
+            onBookingCreated(pendingData);
+          }
         }
+
+        localStorage.removeItem('pending_rzp_booking');
+      } catch (err) {
+        console.warn('Pending booking recovery skipped:', err);
+      }
+    };
+
+    recoverPendingBooking();
+  }, [onBookingCreated]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const checkAuthAndFetchData = async () => {
+      try {
+        const currentUser = auth.currentUser;
+
+        if (!currentUser) {
+          onClose();
+          window.dispatchEvent(new CustomEvent('open-login-modal'));
+          return;
+        }
+
+        const userId = currentUser.uid;
+        try {
+          const docRef = doc(db, 'profiles', userId);
+          const docSnap = await getDoc(docRef);
+
+          if (docSnap.exists()) {
+            const data = docSnap.data();
+            setFormData((prev) => ({
+              ...prev,
+              name: data.name || currentUser.displayName || '',
+              phone: data.phone || currentUser.phoneNumber || '',
+            }));
+            setUserGamerPoints(parseInt(data.gamer_points, 10) || 0);
+            setUserRedeemableDiamonds(parseFloat(data.redeemable_diamonds) || 0);
+          } else {
+            setFormData((prev) => ({
+              ...prev,
+              name: currentUser.displayName || '',
+              phone: currentUser.phoneNumber || '',
+            }));
+          }
+        } catch (profileError) {
+          console.warn('Firestore profile fetch error:', profileError);
+        }
+      } catch (authError) {
+        console.warn('Auth session error:', authError);
       }
     };
 
     checkAuthAndFetchData();
-  }, [isOpen]);
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     if (selectedCategory === 'PS5' && selectedGame === 'GTA 6') {
       setSelectedTeam('1 Player');
     }
   }, [selectedGame, selectedCategory]);
-
-  const handleDateChange = (newDate) => {
-    setBookingDate(newDate);
-    setStartTime(null);
-    setEndTime(null);
-    setShowEndPicker(false);
-  };
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -301,6 +338,8 @@ export const BookingModal = ({
 
     return () => clearInterval(timer);
   }, []);
+
+  if (!isOpen) return null;
 
   const currentStation = stations.find((s) => s.id === selectedCategory);
 
@@ -313,6 +352,13 @@ export const BookingModal = ({
     startTime,
     endTime,
   });
+
+  const handleDateChange = (newDate) => {
+    setBookingDate(newDate);
+    setStartTime(null);
+    setEndTime(null);
+    setShowEndPicker(false);
+  };
 
   const handleNameChange = (e) => {
     const rawValue = e.target.value.replace(/[^a-zA-Z\s]/g, '');
@@ -338,7 +384,9 @@ export const BookingModal = ({
     }
 
     if (paymentMethod === 'diamonds' && userRedeemableDiamonds < finalPayAmount) {
-      setErrorMessage(`Aapke paas पर्याप्त diamonds nahi hain! Aapke paas ${userRedeemableDiamonds} hain, lekin ${finalPayAmount} chahiye.`);
+      setErrorMessage(
+        `Aapke paas पर्याप्त diamonds nahi hain! Aapke paas ${userRedeemableDiamonds} hain, lekin ${finalPayAmount} chahiye.`
+      );
       return;
     }
 
@@ -379,7 +427,7 @@ export const BookingModal = ({
         station_id: selectedCategory,
         screen: currentStation?.hasScreens ? selectedScreen : '',
         team: currentStation?.multiplayer ? selectedTeam : '1 Player',
-        selectedGame: selectedGame || 'Standard', // <-- FIXED HERE: Proper game/edition save
+        selectedGame: selectedGame || 'Standard',
         duration: formatDurationText(endTime - startTime),
         slot: timeSlotString,
         slot_time: timeSlotString,
@@ -390,7 +438,8 @@ export const BookingModal = ({
       };
 
       try {
-        await addDoc(collection(db, 'bookings'), bookingDetails);
+        await setDoc(doc(db, 'bookings', bookingId), bookingDetails, { merge: true });
+        localStorage.removeItem('pending_rzp_booking');
 
         if (currentUserId) {
           let newGamerPoints = userGamerPoints;
@@ -411,7 +460,7 @@ export const BookingModal = ({
           await updateDoc(userDocRef, {
             gamer_points: newGamerPoints,
             redeemable_diamonds: newRedeemableDiamonds,
-            updated_at: new Date().toISOString()
+            updated_at: new Date().toISOString(),
           });
 
           setUserGamerPoints(newGamerPoints);
@@ -437,14 +486,41 @@ export const BookingModal = ({
         return;
       }
 
+      const pendingPayload = {
+        id: bookingId,
+        user_id: currentUserId,
+        name: formData.name.trim(),
+        customer_name: formData.name.trim(),
+        phone: formData.phone.trim(),
+        email: userEmail,
+        payment_method: paymentMethod,
+        bookingDate,
+        category: selectedCategory,
+        station_id: selectedCategory,
+        screen: currentStation?.hasScreens ? selectedScreen : '',
+        team: currentStation?.multiplayer ? selectedTeam : '1 Player',
+        selectedGame: selectedGame || 'Standard',
+        duration: formatDurationText(endTime - startTime),
+        slot: timeSlotString,
+        slot_time: timeSlotString,
+        price: bookingPrice,
+        created_time: createdTimeString,
+        status: 'CONFIRMED',
+      };
+
+      try {
+        localStorage.setItem('pending_rzp_booking', JSON.stringify(pendingPayload));
+      } catch (storageErr) {
+        console.warn('localStorage write warning:', storageErr);
+      }
+
       const options = {
         key: razorpayKeyId,
         amount: Math.round(bookingPrice * 100),
-        currency: "INR",
+        currency: 'INR',
         name: "Stranger's Gaming Cafe",
         description: `Booking - ${selectedCategory} (${selectedGame === 'GTA 6' ? 'GTA VI Launch' : 'Standard'})`,
-        image: "/favicon.ico",
-        // 👇 YEH WALA 'notes' OBJECT DELETE HO GAYA THA, ISE WAPAS ADD KAREIN:
+        image: '/favicon.ico',
         notes: {
           bookingId: String(bookingId),
           userId: String(currentUserId || ''),
@@ -467,19 +543,18 @@ export const BookingModal = ({
           contact: formData.phone.trim(),
         },
         theme: {
-          color: "#ccff00",
-          backdrop_color: "rgba(10, 10, 12, 0.9)" // <-- Dark theme consistency
+          color: '#ccff00',
+          backdrop_color: 'rgba(10, 10, 12, 0.9)',
         },
         modal: {
           escape: true,
           backdropclose: false,
           animation: true,
           handleback: true,
-          // 👇 Low-end phone ke liye modal close / background dismiss handler
           ondismiss: function () {
             setIsSubmitting(false);
-          }
-        }
+          },
+        },
       };
 
       if (window.Razorpay) {
@@ -487,7 +562,7 @@ export const BookingModal = ({
           const rzp = new window.Razorpay(options);
           rzp.open();
         } catch (err) {
-          console.error("Razorpay open error:", err);
+          console.error('Razorpay open error:', err);
           setErrorMessage('Razorpay failed to initialize. Please check your key.');
         }
       } else {
@@ -511,20 +586,25 @@ export const BookingModal = ({
     onClose();
   };
 
-  if (!isOpen) return null;
-
   return (
     <div className="fixed inset-0 z-[10000] bg-[#0a0a0c] overflow-y-auto w-full min-h-screen font-sans">
       <div className="w-full max-w-xl mx-auto px-4 py-6 sm:px-6 min-h-screen flex flex-col justify-start">
-
         {/* Top Header Bar */}
         <div className="flex items-center justify-between pb-4 mb-5 border-b border-white/10 sticky top-0 bg-[#0a0a0c]/95 backdrop-blur-md z-40 pt-2">
           <div>
             <span className="text-[10px] font-mono text-[#ccff00] uppercase tracking-widest font-bold block">
-              {paymentStep === 1 ? 'STEP 1 OF 2: SLOT SELECTION' : paymentStep === 2 ? 'STEP 2 OF 2: SECURE CHECKOUT' : 'BOOKING CONFIRMATION'}
+              {paymentStep === 1
+                ? 'STEP 1 OF 2: SLOT SELECTION'
+                : paymentStep === 2
+                  ? 'STEP 2 OF 2: SECURE CHECKOUT'
+                  : 'BOOKING CONFIRMATION'}
             </span>
             <h2 className="text-lg sm:text-xl font-black font-orbitron text-white tracking-wide uppercase mt-0.5">
-              {paymentStep === 1 ? 'SELECT TIMINGS & RIG' : paymentStep === 2 ? 'COMPLETE PAYMENT' : 'BOOKING SUMMARY'}
+              {paymentStep === 1
+                ? 'SELECT TIMINGS & RIG'
+                : paymentStep === 2
+                  ? 'COMPLETE PAYMENT'
+                  : 'BOOKING SUMMARY'}
             </h2>
           </div>
 

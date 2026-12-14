@@ -678,7 +678,7 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
             </button>
 
             <button onClick={() => setShowRechargeModal(true)} className="px-2.5 py-2 bg-[#ccff00] hover:bg-[#b8e600] text-black font-black font-orbitron text-[10px] uppercase tracking-wider rounded-xl shadow-[0_0_15px_rgba(204,255,0,0.3)] transition-all cursor-pointer flex items-center gap-1 active:scale-95">
-              <Wallet className="w-3 h-3" /> Wallet
+              <Wallet className="w-3 h-3" /> Recharge
             </button>
           </div>
         </div>
@@ -1430,147 +1430,262 @@ export default function ProfilePage({ session, onBack, onLogout, onOpenBooking }
         </div>
       )}
 
-      {/* DIAMOND RECHARGE MODAL (RAZORPAY) */}
-      {showRechargeModal && (
-        <div className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center p-3 z-[9999] overflow-y-auto" onClick={() => setShowRechargeModal(false)}>
-          <div className="bg-[#12131a] border border-[#ccff00]/40 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl relative text-white my-auto max-h-[90vh] overflow-y-auto font-sans" onClick={(e) => e.stopPropagation()}>
-            <div className="flex justify-between items-center border-b border-white/10 pb-3 sticky top-0 bg-[#12131a] z-10">
-              <h2 className="text-xs sm:text-sm font-black font-orbitron text-[#ccff00] uppercase tracking-wider flex items-center gap-1.5">
-                <Wallet className="w-4 h-4 text-[#ccff00] animate-bounce" /> ADD MONEY TO WALLET
-              </h2>
-              <button onClick={() => setShowRechargeModal(false)} className="w-7 h-7 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-white cursor-pointer">&times;</button>
-            </div>
+{/* DIAMOND RECHARGE MODAL (RAZORPAY) */}
+{showRechargeModal && (
+  <div
+    className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center p-3 z-[9999] overflow-y-auto"
+    onClick={() => setShowRechargeModal(false)}
+  >
+    <div
+      className="bg-[#12131a] border border-[#ccff00]/40 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl relative text-white my-auto max-h-[90vh] overflow-y-auto font-sans"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className="flex justify-between items-center border-b border-white/10 pb-3 sticky top-0 bg-[#12131a] z-10">
+        <h2 className="text-xs sm:text-sm font-black font-orbitron text-[#ccff00] uppercase tracking-wider flex items-center gap-1.5">
+          <Wallet className="w-4 h-4 text-[#ccff00]" /> ADD MONEY ⚡
+        </h2>
 
-            <div className="space-y-3">
-              <label className="block text-xs font-mono uppercase tracking-wider text-zinc-300 font-bold">Select Recharge Amount:</label>
-              <div className="grid grid-cols-1 gap-2.5">
-                {DIAMOND_PACKS.map((pack, idx) => (
-                  <div key={idx} onClick={() => setSelectedPack(pack)} className={`p-3 rounded-xl border cursor-pointer transition-all flex items-center justify-between ${selectedPack.price === pack.price ? 'bg-[#ccff00]/15 border-[#ccff00] shadow-[0_0_15px_rgba(204,255,0,0.3)]' : 'bg-[#181922] border-white/10 hover:border-white/30'}`}>
-                    <div>
-                      <div className="text-xs font-black font-orbitron text-[#ccff00] flex items-center gap-1.5"><Wallet className="w-3.5 h-3.5 text-[#ccff00]" />₹{pack.diamonds} Rupees</div>
-                      <div className="text-[10px] text-zinc-400 font-mono">{pack.label}</div>
-                    </div>
-                    <div className="text-xs font-black font-mono text-emerald-400">₹{pack.price}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
+        <button
+          type="button"
+          onClick={() => setShowRechargeModal(false)}
+          className="w-7 h-7 rounded-full bg-white/5 hover:bg-[#ccff00] text-zinc-400 hover:text-black flex items-center justify-center cursor-pointer transition-all font-bold"
+          aria-label="Close recharge modal"
+        >
+          &times;
+        </button>
+      </div>
 
-            <div className="p-3 rounded-xl bg-[#181922] border border-white/10 space-y-2 text-xs font-mono shadow-md">
-              <div className="flex justify-between items-center text-zinc-300">
-                <span className="text-zinc-400">Pack Base Amount:</span>
-                <span className="text-white font-bold">₹{selectedPack.price}</span>
-              </div>
+      <div className="flex items-center justify-between flex-wrap gap-2 bg-[#181922] p-3 rounded-2xl border border-white/10 font-mono text-[12px] uppercase font-bold">
+        <span className="text-zinc-300">
+          Balance:{' '}
+          <strong className="text-white">
+            ₹{profileLoading && redeemableDiamonds === 0 ? '-' : redeemableDiamonds}
+          </strong>
+        </span>
+        <span className="text-[#ccff00]">
+          After Purchase:{' '}
+          <strong>
+            ₹
+            {profileLoading && redeemableDiamonds === 0
+              ? '-'
+              : roundMoney(redeemableDiamonds + selectedPack.diamonds)}
+          </strong>
+        </span>
+      </div>
 
-              <div className="flex justify-between items-center text-zinc-300">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-zinc-400">Platform / Convenience Fee:</span>
-                  <span className="text-[10px] text-[#ccff00] bg-[#ccff00]/10 px-1.5 py-0.5 rounded font-bold">₹10</span>
-                </div>
-                <span className="text-white font-bold">₹10</span>
-              </div>
+<div className="space-y-3">
+        <label className="block text-xs font-mono uppercase tracking-wider text-zinc-300 font-bold">
+          Select Recharge Amount:
+        </label>
+        <div className="grid grid-cols-1 gap-2.5">
+          {DIAMOND_PACKS.map((pack, idx) => {
+            const isSelected =
+              selectedPack?.price === pack.price &&
+              selectedPack?.diamonds === pack.diamonds;
 
-              <div className="border-t border-white/10 pt-2 flex justify-between items-center text-sm font-bold font-orbitron text-[#ccff00]">
-                <span>Total Amount:</span>
-                <span>₹{selectedPack.price + 10}</span>
-              </div>
-            </div>
-
-            <button
-              onClick={() => {
-                const finalTotal = selectedPack.price + 10;
-                setRechargeLoading(true);
-
-                const options = {
-                  key: import.meta.env.VITE_RAZORPAY_KEY_ID,
-                  amount: finalTotal * 100,
-                  currency: "INR",
-                  name: "Stranger's Gaming Cafe",
-                  description: `Wallet Recharge - ₹${selectedPack.diamonds}`,
-                  image: "/favicon.ico",
-                  notes: {
-                    type: 'diamond_recharge',
-                    userId: String(userId || ''),
-                    customerName: String(name || 'Gamer'),
-                    phone: String(phone || ''),
-                    diamonds: String(selectedPack.diamonds),
-                    baseAmount: String(selectedPack.price),
-                  },
-                  handler: async function (response) {
-                    try {
-                      await addDoc(collection(db, 'diamond_recharges'), {
-                        user_id: userId,
-                        email: userEmail,
-                        customer_name: name || 'Gamer',
-                        phone: phone || '',
-                        amount: finalTotal,
-                        base_amount: selectedPack.price,
-                        platform_fee: 10,
-                        diamonds: selectedPack.diamonds,
-                        utr: response.razorpay_payment_id,
-                        status: 'APPROVED',
-                        createdAt: new Date(),
-                        created_at: new Date().toISOString()
-                      });
-
-                      const newDiamondsTotal = roundMoney(redeemableDiamonds + selectedPack.diamonds);
-                      if (userId) {
-                        const userRef = doc(db, 'profiles', userId);
-                        await updateDoc(userRef, {
-                          redeemable_diamonds: newDiamondsTotal,
-                          updated_at: new Date().toISOString()
-                        });
-                      }
-
-                      setRedeemableDiamonds(newDiamondsTotal);
-                      setSafeStorage('cached_redeemable_diamonds', newDiamondsTotal);
-
-                      showToast(`🎉 Success! ₹${selectedPack.diamonds} added to your wallet!`, 'success', 'Recharge Successful');
-                      setShowRechargeModal(false);
-                      fetchUserData(userEmail, userId, phone);
-                    } catch (err) {
-                      console.error('Recharge save error:', err);
-                      showToast('Payment successful but failed to update balance. Contact cafe support.', 'error', 'Error');
-                    } finally {
-                      setRechargeLoading(false);
-                    }
-                  },
-                  prefill: {
-                    name: name || '',
-                    email: userEmail || '',
-                    contact: phone || '',
-                  },
-                  theme: {
-                    color: "#ccff00",
-                    backdrop_color: "rgba(10, 10, 12, 0.9)"
-                  },
-                  modal: {
-                    escape: true,
-                    backdropclose: false,
-                    animation: true,
-                    handleback: true,
-                    ondismiss: function () {
-                      setRechargeLoading(false);
-                    }
+            return (
+              <div
+                key={pack.id ?? `${pack.price}-${pack.diamonds}-${idx}`}
+                role="button"
+                tabIndex={0}
+                aria-pressed={isSelected}
+                onClick={() => setSelectedPack(pack)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSelectedPack(pack);
                   }
-                };
+                }}
+                className={`p-3.5 rounded-xl border cursor-pointer transition-all flex items-center justify-between gap-3 ${
+                  isSelected
+                    ? 'bg-[#ccff00]/20 border-2 border-[#ccff00] shadow-[0_0_20px_rgba(204,255,0,0.35)] ring-1 ring-[#ccff00]/50'
+                    : 'bg-[#181922] border-white/10 hover:border-white/30 hover:bg-[#1e202b]'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <span
+                    className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
+                      isSelected
+                        ? 'border-[#ccff00] bg-[#ccff00]'
+                        : 'border-zinc-500 bg-transparent'
+                    }`}
+                  >
+                    {isSelected && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-black" />
+                    )}
+                  </span>
 
-                if (window.Razorpay) {
-                  const rzp = new window.Razorpay(options);
-                  rzp.open();
-                } else {
-                  showToast('Razorpay SDK failed to load.', 'error', 'Error');
-                  setRechargeLoading(false);
-                }
-              }}
-              disabled={rechargeLoading}
-              className="w-full py-3.5 bg-[#ccff00] hover:bg-[#b8e600] text-black font-black font-orbitron text-xs uppercase tracking-widest rounded-xl transition-all cursor-pointer shadow-[0_0_15px_rgba(204,255,0,0.3)] disabled:opacity-50"
-            >
-              {rechargeLoading ? 'PROCESSING...' : `PAY ₹${selectedPack.price + 10} VIA RAZORPAY`}
-            </button>
-          </div>
+                  <div>
+                    <div className="text-xs font-black font-orbitron text-[#ccff00] flex items-center gap-1.5">
+                      <Wallet className="w-3.5 h-3.5 text-[#ccff00]" />
+                      <span>₹{pack.diamonds} Rupees</span>
+                      {isSelected && (
+                        <span className="ml-1 px-1.5 py-0.5 text-[9px] font-mono font-black uppercase rounded bg-[#ccff00] text-black">
+                          SELECTED
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[10px] text-zinc-400 font-mono mt-0.5">
+                      {pack.label}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="text-right">
+                  <div
+                    className={`text-xs font-black font-mono ${
+                      isSelected ? 'text-[#ccff00]' : 'text-emerald-400'
+                    }`}
+                  >
+                    ₹{pack.price}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
-      )}
+      </div>
+
+      <div className="p-3 rounded-xl bg-[#181922] border border-white/10 space-y-2 text-xs font-mono shadow-md">
+        <div className="flex justify-between items-center text-zinc-300">
+          <span className="text-zinc-400">Pack Base Amount:</span>
+          <span className="text-white font-bold">₹{selectedPack.price}</span>
+        </div>
+
+        <div className="flex justify-between items-center text-zinc-300">
+          <div className="flex items-center gap-1.5">
+            <span className="text-zinc-400">Platform / Convenience Fee:</span>
+            <span className="text-[10px] text-[#ccff00] bg-[#ccff00]/10 px-1.5 py-0.5 rounded font-bold">
+              ₹10
+            </span>
+          </div>
+          <span className="text-white font-bold">₹10</span>
+        </div>
+
+        <div className="border-t border-white/10 pt-2 flex justify-between items-center text-sm font-bold font-orbitron text-[#ccff00]">
+          <span>Total Amount:</span>
+          <span>₹{selectedPack.price + 10}</span>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onClick={() => {
+          const razorpayKeyId = import.meta.env.VITE_RAZORPAY_KEY_ID;
+          if (!razorpayKeyId) {
+            showToast('Razorpay Key ID missing in environment configuration.', 'error', 'Config Error');
+            return;
+          }
+
+          if (!window.Razorpay) {
+            showToast('Razorpay SDK failed to load.', 'error', 'Error');
+            return;
+          }
+
+          const finalTotal = selectedPack.price + 10;
+          setRechargeLoading(true);
+
+          const options = {
+            key: razorpayKeyId,
+            amount: Math.round(finalTotal * 100),
+            currency: 'INR',
+            name: "Stranger's Gaming Cafe",
+            description: `Wallet Recharge - ₹${selectedPack.diamonds}`,
+            image: '/favicon.ico',
+            notes: {
+              type: 'diamond_recharge',
+              userId: String(userId || ''),
+              customerName: String(name || 'Gamer'),
+              phone: String(phone || ''),
+              diamonds: String(selectedPack.diamonds),
+              baseAmount: String(selectedPack.price),
+            },
+            handler: async function (response) {
+              try {
+                const newDiamondsTotal = roundMoney(redeemableDiamonds + selectedPack.diamonds);
+                const nowIso = new Date().toISOString();
+
+                await addDoc(collection(db, 'diamond_recharges'), {
+                  user_id: userId,
+                  email: userEmail,
+                  customer_name: name || 'Gamer',
+                  phone: phone || '',
+                  amount: finalTotal,
+                  base_amount: selectedPack.price,
+                  platform_fee: 10,
+                  diamonds: selectedPack.diamonds,
+                  utr: response.razorpay_payment_id,
+                  status: 'APPROVED',
+                  createdAt: new Date(),
+                  created_at: nowIso,
+                });
+
+                if (userId) {
+                  const userRef = doc(db, 'profiles', userId);
+                  await updateDoc(userRef, {
+                    redeemable_diamonds: newDiamondsTotal,
+                    updated_at: nowIso,
+                  });
+                }
+
+                setRedeemableDiamonds(newDiamondsTotal);
+                setSafeStorage('cached_redeemable_diamonds', newDiamondsTotal);
+
+                showToast(
+                  `🎉 Success! ₹${selectedPack.diamonds} added to your wallet!`,
+                  'success',
+                  'Recharge Successful'
+                );
+                setShowRechargeModal(false);
+                fetchUserData(userEmail, userId, phone);
+              } catch (err) {
+                console.error('Recharge save error:', err);
+                showToast(
+                  'Payment successful but failed to update balance. Contact cafe support.',
+                  'error',
+                  'Error'
+                );
+              } finally {
+                setRechargeLoading(false);
+              }
+            },
+            prefill: {
+              name: name || '',
+              email: userEmail || '',
+              contact: phone || '',
+            },
+            theme: {
+              color: '#ccff00',
+              backdrop_color: 'rgba(10, 10, 12, 0.9)',
+            },
+            modal: {
+              escape: true,
+              backdropclose: false,
+              animation: true,
+              handleback: true,
+              ondismiss: function () {
+                setRechargeLoading(false);
+              },
+            },
+          };
+
+          try {
+            const rzp = new window.Razorpay(options);
+            rzp.open();
+          } catch (err) {
+            console.error('Razorpay open error:', err);
+            showToast('Failed to open Razorpay checkout.', 'error', 'Payment Error');
+            setRechargeLoading(false);
+          }
+        }}
+        disabled={rechargeLoading}
+        className="w-full py-3.5 bg-[#ccff00] hover:bg-[#b8e600] text-black font-black font-orbitron text-xs uppercase tracking-widest rounded-xl transition-all cursor-pointer shadow-[0_0_15px_rgba(204,255,0,0.3)] active:scale-95 disabled:opacity-50"
+      >
+        {rechargeLoading ? 'PROCESSING...' : `PAY ₹${selectedPack.price + 10} VIA RAZORPAY 💳`}
+      </button>
+    </div>
+  </div>
+)}
 
       {/* PAY TO CAFE MODAL (RAZORPAY) */}
       {showCafePayModal && (
