@@ -64,7 +64,8 @@ export default function AppDownloadSection() {
           <div className="w-full lg:w-auto shrink-0">
             <a
               href="/strangers-gaming-cafe.apk"
-              download="Stranger's Gaming Cafe.apk"
+              download="strangers-gaming-cafe.apk"
+              rel="noopener noreferrer"
               className="group inline-flex w-full lg:w-auto items-center justify-center gap-2.5 rounded-xl bg-[#ccff00] hover:bg-[#b8e600] px-6 py-4 text-xs font-black uppercase tracking-widest font-orbitron text-black shadow-[0_0_25px_rgba(204,255,0,0.4)] transition-all active:scale-95"
             >
               <Download className="h-4 w-4 stroke-[2.5] transition-transform group-hover:translate-y-0.5" />
