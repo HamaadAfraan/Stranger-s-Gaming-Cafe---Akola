@@ -266,6 +266,7 @@ const BookingPayment = ({
               onConfirm({
                 paymentMethod: paymentMethod === 'upi' ? 'razorpay' : 'diamonds',
                 finalPayAmount: finalTotalAmount,
+                baseAmount,
                 utrValue: 'ONLINE_RAZORPAY',
               })
             }

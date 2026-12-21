@@ -138,8 +138,8 @@ export const Pricing = ({ onOpenBooking }) => {
                 <tbody className="divide-y divide-gray-800/50 text-gray-200 font-bold text-xs sm:text-sm font-mono">
                   <tr><td className="py-2">👤 1 Player</td><td className="text-[#ccff00] text-right sm:text-left">₹100</td><td className="text-[#ccff00] text-right">₹180</td></tr>
                   <tr><td className="py-2">👥 2 Players</td><td className="text-[#ccff00] text-right sm:text-left">₹160</td><td className="text-[#ccff00] text-right">₹250</td></tr>
-                  <tr><td className="py-2">👥 3 Players</td><td className="text-[#ccff00] text-right sm:text-left">₹210</td><td className="text-[#ccff00] text-right">₹320</td></tr>
-                  <tr><td className="py-2">👥 4 Players</td><td className="text-[#ccff00] text-right sm:text-left">₹260</td><td className="text-[#ccff00] text-right">₹400</td></tr>
+                  <tr><td className="py-2">👥 3 Players</td><td className="text-[#ccff00] text-right sm:text-left">₹240</td><td className="text-[#ccff00] text-right">₹330</td></tr>
+                  <tr><td className="py-2">👥 4 Players</td><td className="text-[#ccff00] text-right sm:text-left">₹280</td><td className="text-[#ccff00] text-right">₹400</td></tr>
                 </tbody>
               </table>
             </div>
@@ -169,7 +169,7 @@ export const Pricing = ({ onOpenBooking }) => {
                 <tbody className="divide-y divide-gray-800/50 text-gray-200 font-bold text-xs sm:text-sm font-mono">
                   <tr><td className="py-2">👤 1 Player</td><td className="text-[#ccff00] text-right sm:text-left">₹80</td><td className="text-[#ccff00] text-right">₹150</td></tr>
                   <tr><td className="py-2">👥 2 Players</td><td className="text-[#ccff00] text-right sm:text-left">₹120</td><td className="text-[#ccff00] text-right">₹200</td></tr>
-                  <tr><td className="py-2">👥 3 Players</td><td className="text-[#ccff00] text-right sm:text-left">₹150</td><td className="text-[#ccff00] text-right">₹280</td></tr>
+                  <tr><td className="py-2">👥 3 Players</td><td className="text-[#ccff00] text-right sm:text-left">₹180</td><td className="text-[#ccff00] text-right">₹300</td></tr>
                 </tbody>
               </table>
             </div>
@@ -191,8 +191,8 @@ export const Pricing = ({ onOpenBooking }) => {
               HIGH-END PC GAMING
             </h4>
             <div className="space-y-1.5 sm:space-y-2 text-xs sm:text-sm font-bold font-mono">
-              <div className="flex justify-between border-b border-gray-800/60 py-2"><span>30 MINUTES</span><span className="text-[#ccff00]">₹70</span></div>
-              <div className="flex justify-between border-b border-gray-800/60 py-2"><span>1 HOUR</span><span className="text-[#ccff00]">₹120</span></div>
+              <div className="flex justify-between border-b border-gray-800/60 py-2"><span>30 MINUTES</span><span className="text-[#ccff00]">₹80</span></div>
+              <div className="flex justify-between border-b border-gray-800/60 py-2"><span>1 HOUR</span><span className="text-[#ccff00]">₹150</span></div>
             </div>
           </div>
         </div>
@@ -208,7 +208,7 @@ export const Pricing = ({ onOpenBooking }) => {
               <span className="text-[#ccff00] text-[10px] sm:text-xs font-sans bg-[#ccff00]/10 px-2 py-0.5 rounded border border-[#ccff00]/30 font-mono">Car / Truck</span>
             </h3>
             <div className="space-y-1.5 sm:space-y-2 text-xs sm:text-sm font-bold font-mono">
-              <div className="flex justify-between border-b border-gray-800/60 py-2"><span>10 MINUTES</span><span className="text-[#ccff00]">₹50</span></div>
+              <div className="flex justify-between border-b border-gray-800/60 py-2"><span>10 MINUTES</span><span className="text-[#ccff00]">₹70</span></div>
               <div className="flex justify-between border-b border-gray-800/60 py-2"><span>30 MINUTES</span><span className="text-[#ccff00]">₹150</span></div>
               <div className="flex justify-between border-b border-gray-800/60 py-2"><span>1 HOUR</span><span className="text-[#ccff00]">₹250</span></div>
             </div>
@@ -236,9 +236,9 @@ export const Pricing = ({ onOpenBooking }) => {
                 </thead>
                 <tbody className="divide-y divide-gray-800/50 text-gray-200 font-bold text-xs sm:text-sm font-mono">
                   <tr><td className="py-1.5">👤 1 Player</td><td className="text-[#ccff00] text-right sm:text-left">₹50</td><td className="text-[#ccff00] text-right">₹100</td></tr>
-                  <tr><td className="py-1.5">👥 2 Players</td><td className="text-[#ccff00] text-right sm:text-left">₹100</td><td className="text-[#ccff00] text-right">₹160</td></tr>
-                  <tr><td className="py-1.5">👥 3 Players</td><td className="text-[#ccff00] text-right sm:text-left">₹140</td><td className="text-[#ccff00] text-right">₹240</td></tr>
-                  <tr><td className="py-1.5">👥 4 Players</td><td className="text-[#ccff00] text-right sm:text-left">₹180</td><td className="text-[#ccff00] text-right">₹280</td></tr>
+                  <tr><td className="py-1.5">👥 2 Players</td><td className="text-[#ccff00] text-right sm:text-left">₹100</td><td className="text-[#ccff00] text-right">₹180</td></tr>
+                  <tr><td className="py-1.5">👥 3 Players</td><td className="text-[#ccff00] text-right sm:text-left">₹150</td><td className="text-[#ccff00] text-right">₹250</td></tr>
+                  <tr><td className="py-1.5">👥 4 Players</td><td className="text-[#ccff00] text-right sm:text-left">₹200</td><td className="text-[#ccff00] text-right">₹320</td></tr>
                 </tbody>
               </table>
             </div>

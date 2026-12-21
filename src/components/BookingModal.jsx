@@ -39,13 +39,13 @@ const stations = [
       '55" VIP': {
         '1 Player': { min30: 100, hr1: 180 },
         '2 Players': { min30: 160, hr1: 250 },
-        '3 Players': { min30: 210, hr1: 320 },
-        '4 Players': { min30: 260, hr1: 400 },
+        '3 Players': { min30: 240, hr1: 330 },
+        '4 Players': { min30: 280, hr1: 400 },
       },
       '43" Standard': {
         '1 Player': { min30: 80, hr1: 150 },
         '2 Players': { min30: 120, hr1: 200 },
-        '3 Players': { min30: 150, hr1: 280 },
+        '3 Players': { min30: 180, hr1: 300 },
       },
     },
   },
@@ -57,8 +57,8 @@ const stations = [
     rates: {
       '1 Player': { min30: 50, hr1: 100 },
       '2 Players': { min30: 100, hr1: 160 },
-      '3 Players': { min30: 140, hr1: 240 },
-      '4 Players': { min30: 180, hr1: 280 },
+      '3 Players': { min30: 150, hr1: 250 },
+      '4 Players': { min30: 200, hr1: 320 },
     },
   },
   {
@@ -68,7 +68,7 @@ const stations = [
     screens: ['Car', 'Truck'],
     multiplayer: false,
     rates: {
-      min10: 50,
+      min10: 70,
       min30: 150,
       hr1: 250,
     },
@@ -79,8 +79,8 @@ const stations = [
     hasScreens: false,
     multiplayer: false,
     rates: {
-      min30: 70,
-      hr1: 120,
+      min30: 80,
+      hr1: 150,
     },
   },
 ];
@@ -410,6 +410,8 @@ export const BookingModal = ({
     }
 
     const bookingPrice = typeof finalPayAmount === 'number' ? finalPayAmount : rawTotalAmount;
+    const isOnlinePayment = paymentMethod === 'razorpay' || paymentMethod === 'upi';
+    const dbBookingPrice = isOnlinePayment ? Math.max(0, bookingPrice - 10) : bookingPrice;
 
     const executeBookingSave = async (transactionId) => {
       setIsSubmitting(true);
