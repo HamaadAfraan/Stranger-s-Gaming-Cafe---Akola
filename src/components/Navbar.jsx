@@ -111,13 +111,14 @@ export const Navbar = ({ onOpenBooking, onOpenLogin, session, onOpenProfile, onG
   };
 
   const navItems = [
-    { id: 'home', label: 'HOME' },
-    { id: 'zones', label: 'ZONES' },
-    { id: 'gallery', label: 'GALLERY' },
-    { id: 'pricing', label: 'PRICING' },
-    { id: 'games', label: 'GAMES' },
-    { id: 'location', label: 'LOCATION' },
-  ];
+  { id: 'home', label: 'HOME' },
+  { id: 'zones', label: 'ZONES' },
+  { id: 'gallery', label: 'GALLERY' },
+  { id: 'hall-of-fame', label: 'CHAMPIONS' },
+  { id: 'pricing', label: 'PRICING' },
+  { id: 'games', label: 'GAMES' },
+  { id: 'location', label: 'LOCATION' },
+];
 
   return (
     <nav className="fixed top-0 left-0 w-full bg-[#0a0a0c]/95 backdrop-blur-lg z-50 border-b border-white/10 px-3 sm:px-8 py-2.5 sm:py-3.5 flex justify-between items-center font-sans">

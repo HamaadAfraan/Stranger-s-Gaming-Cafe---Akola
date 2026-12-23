@@ -223,61 +223,14 @@ export const BookingModal = ({
     return now.getHours() * 60 + now.getMinutes();
   });
 
-  // Agar page reload ho gaya ho to pending booking recover karein
+  // Unverified reload recovery ko disable kiya gaya hai taaki bina payment booking confirm na ho
   useEffect(() => {
-    const recoverPendingBooking = async () => {
-      try {
-        const rawPending = localStorage.getItem('pending_rzp_booking');
-        if (!rawPending) return;
-
-        const pendingData = JSON.parse(rawPending);
-        if (!pendingData?.id) return;
-
-        const bookingRef = doc(db, 'bookings', pendingData.id);
-        const existingSnap = await getDoc(bookingRef);
-
-        if (!existingSnap.exists()) {
-          await setDoc(
-            bookingRef,
-            {
-              ...pendingData,
-              utr: pendingData.utr || 'RECOVERED_AFTER_RELOAD',
-              createdAt: serverTimestamp(),
-            },
-            { merge: true }
-          );
-
-          if (pendingData.user_id) {
-            const profileRef = doc(db, 'profiles', pendingData.user_id);
-            const profileSnap = await getDoc(profileRef);
-            if (profileSnap.exists()) {
-              const pData = profileSnap.data();
-              const roundAmt = (val) => Math.round((Number(val) || 0) * 100) / 100;
-              const currPoints = parseInt(pData.gamer_points, 10) || 0;
-              const currDiamonds = parseFloat(pData.redeemable_diamonds) || 0;
-              const priceNum = Number(pendingData.price) || 0;
-
-              await updateDoc(profileRef, {
-                gamer_points: currPoints + Math.floor(priceNum / 10),
-                redeemable_diamonds: roundAmt(currDiamonds + priceNum * 0.05),
-                updated_at: new Date().toISOString(),
-              });
-            }
-          }
-
-          if (typeof onBookingCreated === 'function') {
-            onBookingCreated(pendingData);
-          }
-        }
-
-        localStorage.removeItem('pending_rzp_booking');
-      } catch (err) {
-        console.warn('Pending booking recovery skipped:', err);
-      }
-    };
-
-    recoverPendingBooking();
-  }, [onBookingCreated]);
+    try {
+      localStorage.removeItem('pending_rzp_booking');
+    } catch (err) {
+      console.warn('Pending booking cleanup skipped:', err);
+    }
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -411,9 +364,16 @@ export const BookingModal = ({
 
     const bookingPrice = typeof finalPayAmount === 'number' ? finalPayAmount : rawTotalAmount;
     const isOnlinePayment = paymentMethod === 'razorpay' || paymentMethod === 'upi';
-    const dbBookingPrice = isOnlinePayment ? Math.max(0, bookingPrice - 10) : bookingPrice;
+    const platformFee = isOnlinePayment ? 10 : 0;
+    const dbBookingPrice = Math.max(0, bookingPrice - platformFee);
 
     const executeBookingSave = async (transactionId) => {
+      if (!transactionId) {
+        setErrorMessage('Payment verification missing. Booking save nahi hui.');
+        setIsSubmitting(false);
+        return;
+      }
+
       setIsSubmitting(true);
       const bookingDetails = {
         id: bookingId,
@@ -433,6 +393,8 @@ export const BookingModal = ({
         duration: formatDurationText(endTime - startTime),
         slot: timeSlotString,
         slot_time: timeSlotString,
+        base_price: dbBookingPrice,
+        platform_fee: platformFee,
         price: bookingPrice,
         created_time: createdTimeString,
         status: 'CONFIRMED',
@@ -453,8 +415,8 @@ export const BookingModal = ({
             newRedeemableDiamonds = roundAmt(Math.max(0, userRedeemableDiamonds - bookingPrice));
             newGamerPoints = userGamerPoints + Math.floor(bookingPrice / 10);
           } else {
-            const upiEarned = roundAmt(bookingPrice * 0.05);
-            newGamerPoints = userGamerPoints + Math.floor(bookingPrice / 10);
+            const upiEarned = roundAmt(dbBookingPrice * 0.05);
+            newGamerPoints = userGamerPoints + Math.floor(dbBookingPrice / 10);
             newRedeemableDiamonds = roundAmt(userRedeemableDiamonds + upiEarned);
           }
 
@@ -491,23 +453,9 @@ export const BookingModal = ({
       const pendingPayload = {
         id: bookingId,
         user_id: currentUserId,
-        name: formData.name.trim(),
-        customer_name: formData.name.trim(),
-        phone: formData.phone.trim(),
-        email: userEmail,
-        payment_method: paymentMethod,
         bookingDate,
-        category: selectedCategory,
-        station_id: selectedCategory,
-        screen: currentStation?.hasScreens ? selectedScreen : '',
-        team: currentStation?.multiplayer ? selectedTeam : '1 Player',
-        selectedGame: selectedGame || 'Standard',
-        duration: formatDurationText(endTime - startTime),
-        slot: timeSlotString,
-        slot_time: timeSlotString,
         price: bookingPrice,
-        created_time: createdTimeString,
-        status: 'CONFIRMED',
+        status: 'PENDING_PAYMENT',
       };
 
       try {
@@ -537,6 +485,11 @@ export const BookingModal = ({
           slot: String(timeSlotString),
         },
         handler: async function (response) {
+          if (!response?.razorpay_payment_id) {
+            setErrorMessage('Payment verification pending. Kripya dobara try karein.');
+            setIsSubmitting(false);
+            return;
+          }
           await executeBookingSave(response.razorpay_payment_id);
         },
         prefill: {
@@ -554,6 +507,7 @@ export const BookingModal = ({
           animation: true,
           handleback: true,
           ondismiss: function () {
+            localStorage.removeItem('pending_rzp_booking');
             setIsSubmitting(false);
           },
         },
@@ -561,10 +515,12 @@ export const BookingModal = ({
 
       if (window.Razorpay) {
         try {
+          setIsSubmitting(true);
           const rzp = new window.Razorpay(options);
           rzp.open();
         } catch (err) {
           console.error('Razorpay open error:', err);
+          setIsSubmitting(false);
           setErrorMessage('Razorpay failed to initialize. Please check your key.');
         }
       } else {

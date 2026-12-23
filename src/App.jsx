@@ -14,6 +14,8 @@ import Login from './components/Login';
 import ProfilePage from './components/ProfilePage';
 import { GalleryExperience } from './components/GalleryExperience';
 import AppDownloadSection from "./components/AppDownloadSection";
+import { AnnouncementPopup } from './components/AnnouncementPopup';
+import HallOfFame from './components/HallOfFame';
 
 // Firebase imports (Unchanged)
 import { auth, db } from './firebase';
@@ -25,12 +27,12 @@ export default function App() {
   const [currentView, setCurrentView] = useState(() => {
     return localStorage.getItem('current_app_view') || 'home';
   });
-
+  const SHOW_WELCOME_POPUP = true; // notification hatane
   const [session, setSession] = useState(null);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [isBookingOpen, setIsBookingOpen] = useState(false);
   const [bookedSlots, setBookedSlots] = useState([]);
-
+  const [showWelcomePopup, setShowWelcomePopup] = useState(SHOW_WELCOME_POPUP);
   // 2️⃣ CHANGE: Jab bhi currentView badlega, usko localStorage me save kar denge
   useEffect(() => {
     localStorage.setItem('current_app_view', currentView);
@@ -94,7 +96,7 @@ export default function App() {
     return () => unsubscribeBookings();
   }, []);
 
-// Modal open hote hi body scroll prevent karna
+  // Modal open hote hi body scroll prevent karna
   useEffect(() => {
     if (isBookingOpen) {
       document.body.style.overflow = 'hidden';
@@ -168,6 +170,11 @@ export default function App() {
             <GalleryExperience />
           </section>
 
+          {/* Yahan naya section add karein */}
+          <section id="hall-of-fame" className="w-full">
+            <HallOfFame />
+          </section>
+
           <section id="pricing" className="w-full">
             <Pricing onOpenBooking={handleOpenBooking} />
             <Perks />
@@ -184,7 +191,7 @@ export default function App() {
         </main>
       )}
 
-      
+
       <Footer />
 
       <BookingModal
@@ -195,6 +202,12 @@ export default function App() {
         }}
         bookedSlots={bookedSlots}
         onBookingCreated={handleBookingCreated}
+      />
+
+      <AnnouncementPopup
+        isOpen={showWelcomePopup}
+        onClose={() => setShowWelcomePopup(false)}
+        onOpenBooking={handleOpenBooking}
       />
 
       {showLoginModal && (
